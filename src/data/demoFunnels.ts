@@ -1,5 +1,18 @@
-import type { Funnel, Product } from '../types/funnel';
+import type { Funnel, FunnelSectionId, MediaMode, Product } from '../types/funnel';
 import { generateId, slugify } from '../utils/format';
+
+export const DEFAULT_PRIMARY_COLOR = '#5C3317';
+export const DEFAULT_SECONDARY_COLOR = '#C9A227';
+export const DEFAULT_BACKGROUND_COLOR = '#FFF6E8';
+export const DEFAULT_MEDIA_MODE: MediaMode = 'video_and_images';
+export const DEFAULT_SECTION_ORDER: FunnelSectionId[] = [
+  'media',
+  'form',
+  'benefits',
+  'reviews',
+  'faq',
+  'related',
+];
 
 export const FALLBACK_PRODUCT_SVG =
   'data:image/svg+xml;utf8,' +
@@ -28,8 +41,16 @@ export const DEMO_FUNNEL: Funnel = {
     'https://images.unsplash.com/photo-1571781926291-c477ebfd024b?auto=format&fit=crop&w=900&q=80',
   ],
   videoUrl: 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4',
+  mediaMode: DEFAULT_MEDIA_MODE,
+  sectionOrder: [...DEFAULT_SECTION_ORDER],
   price: 199,
   oldPrice: 349,
+  bundles: {
+    enabled: true,
+    price1: 199,
+    price3: 499,
+    price4: 620,
+  },
   currency: 'درهم',
   orderBump: {
     enabled: true,
@@ -68,8 +89,9 @@ export const DEMO_FUNNEL: Funnel = {
   sheetUrl: '',
   whatsappNumber: '212600000000',
   deliveryText: 'التوصيل مجاني لجميع المدن خلال 24-48 ساعة • الدفع عند الاستلام',
-  primaryColor: '#0f766e',
-  secondaryColor: '#d97706',
+  primaryColor: DEFAULT_PRIMARY_COLOR,
+  secondaryColor: DEFAULT_SECONDARY_COLOR,
+  backgroundColor: DEFAULT_BACKGROUND_COLOR,
   benefits: [
     {
       id: 'ben-1',
@@ -180,14 +202,19 @@ export const DEMO_PRODUCT: Product = {
   slug: DEMO_FUNNEL.slug,
   photos: [...DEMO_FUNNEL.productPhotos],
   videoUrl: DEMO_FUNNEL.videoUrl,
+  mediaMode: DEMO_FUNNEL.mediaMode,
   price: DEMO_FUNNEL.price,
   oldPrice: DEMO_FUNNEL.oldPrice,
+  bundles: DEMO_FUNNEL.bundles,
   currency: DEMO_FUNNEL.currency,
   nawrisSku: 'ARGAN-SERUM-01',
   stock: 48,
   productCost: 65,
   deliveryCost: 20,
   profit: DEMO_FUNNEL.price - 65 - 20,
+  primaryColor: DEMO_FUNNEL.primaryColor,
+  secondaryColor: DEMO_FUNNEL.secondaryColor,
+  backgroundColor: DEMO_FUNNEL.backgroundColor,
   funnelId: DEMO_FUNNEL.id,
   funnelSlug: DEMO_FUNNEL.slug,
   createdAt: '2026-12-17T08:00:00.000Z',
@@ -209,9 +236,26 @@ export function createFunnelFromProduct(product: Product): Funnel {
     subheadline: 'جودة عالية مضمونة • توصيل مجاني لباب منزلك والدفع عند الاستلام',
     productPhotos: [...product.photos],
     videoUrl: product.videoUrl,
-    price: Number(product.price) || 0,
+    mediaMode: product.mediaMode || DEFAULT_MEDIA_MODE,
+    price: Number(product.bundles?.price1 ?? product.price) || 0,
     oldPrice: Number(product.oldPrice) || 0,
+    bundles: product.bundles
+      ? {
+          enabled: product.bundles.enabled ?? true,
+          price1: Number(product.bundles.price1 ?? product.price) || 0,
+          price3: Number(product.bundles.price3) || Math.round((Number(product.price) || 0) * 3 * 0.85),
+          price4: Number(product.bundles.price4) || Math.round((Number(product.price) || 0) * 4 * 0.8),
+        }
+      : {
+          enabled: true,
+          price1: Number(product.price) || 0,
+          price3: Math.round((Number(product.price) || 0) * 3 * 0.85),
+          price4: Math.round((Number(product.price) || 0) * 4 * 0.8),
+        },
     currency: product.currency || 'درهم',
+    primaryColor: product.primaryColor || DEFAULT_PRIMARY_COLOR,
+    secondaryColor: product.secondaryColor || DEFAULT_SECONDARY_COLOR,
+    backgroundColor: product.backgroundColor || DEFAULT_BACKGROUND_COLOR,
     nawrisSku: product.nawrisSku.trim(),
     nawrisClientCode: 'AURALY-01',
     productId: product.id,
@@ -236,8 +280,16 @@ export function createBlankFunnel(): Funnel {
     subheadline: 'جودة عالية وتجربة مضمونة مع توصيل سريع والدفع عند الاستلام',
     productPhotos: [],
     videoUrl: '',
+    mediaMode: DEFAULT_MEDIA_MODE,
+    sectionOrder: [...DEFAULT_SECTION_ORDER],
     price: 199,
     oldPrice: 299,
+    bundles: {
+      enabled: true,
+      price1: 199,
+      price3: 499,
+      price4: 620,
+    },
     currency: 'درهم',
     orderBump: {
       enabled: true,
@@ -276,8 +328,9 @@ export function createBlankFunnel(): Funnel {
     sheetUrl: '',
     whatsappNumber: '',
     deliveryText: 'التوصيل مجاني لجميع المدن خلال 24-48 ساعة • الدفع عند الاستلام',
-    primaryColor: '#0f766e',
-    secondaryColor: '#f59e0b',
+    primaryColor: DEFAULT_PRIMARY_COLOR,
+    secondaryColor: DEFAULT_SECONDARY_COLOR,
+    backgroundColor: DEFAULT_BACKGROUND_COLOR,
     benefits: [
       {
         id: 'b-1',

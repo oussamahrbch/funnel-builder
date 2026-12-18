@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { ToastProvider } from './components/Toast';
+import { CartDrawer, CartProvider } from './context/CartContext';
 import { BuilderPage } from './pages/BuilderPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { OrdersPage } from './pages/OrdersPage';
@@ -18,18 +19,21 @@ export function App() {
 
   return (
     <ToastProvider>
-      <BrowserRouter basename={import.meta.env.BASE_URL}>
-        <Routes>
-          <Route path="/" element={<DashboardPage />} />
-          <Route path="/products" element={<ProductsPage />} />
-          <Route path="/builder" element={<BuilderPage />} />
-          <Route path="/builder/:id" element={<BuilderPage />} />
-          <Route path="/funnel/:slug" element={<PublicFunnelPage />} />
-          <Route path="/store" element={<StoreModePage />} />
-          <Route path="/orders" element={<OrdersPage />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </BrowserRouter>
+      <CartProvider>
+        <BrowserRouter basename={import.meta.env.BASE_URL}>
+          <Routes>
+            <Route path="/" element={<DashboardPage />} />
+            <Route path="/products" element={<ProductsPage />} />
+            <Route path="/builder" element={<BuilderPage />} />
+            <Route path="/builder/:id" element={<BuilderPage />} />
+            <Route path="/funnel/:slug" element={<PublicFunnelPage />} />
+            <Route path="/store" element={<StoreModePage />} />
+            <Route path="/orders" element={<OrdersPage />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+          <CartDrawer />
+        </BrowserRouter>
+      </CartProvider>
     </ToastProvider>
   );
 }

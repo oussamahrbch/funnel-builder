@@ -101,7 +101,7 @@ export function OrdersPage() {
     setFixSku(order.nawrisSku || '');
     setFixClientCode(order.clientCode || DEFAULT_NAWRIS_CLIENT_CODE);
     setFixQty(Math.max(1, Number(order.quantity) || 1));
-    setFixNote(order.note || '');
+    setFixNote(order.internalNote || '');
   };
 
   const handleSaveFix = async (e: React.FormEvent) => {
@@ -112,8 +112,12 @@ export function OrdersPage() {
       const bump = fixingOrder.orderBumpIncluded
         ? Number(fixingOrder.orderBumpPrice) || 0
         : 0;
-      const computedTotal =
-        (Number(fixingOrder.unitPrice) || 0) * Math.max(1, fixQty) + bump;
+      const nextQty = Math.max(1, fixQty);
+      const baseTotal =
+        fixingOrder.baseTotal && nextQty === fixingOrder.quantity
+          ? Number(fixingOrder.baseTotal)
+          : (Number(fixingOrder.unitPrice) || 0) * nextQty;
+      const computedTotal = baseTotal + bump;
       const updatedTotal =
         computedTotal > 0 ? computedTotal : Number(fixingOrder.total) || 0;
 
@@ -128,9 +132,10 @@ export function OrdersPage() {
         streetAddress: fixStreet,
         nawrisSku: fixSku,
         clientCode: fixClientCode,
-        quantity: Math.max(1, fixQty),
+        quantity: nextQty,
+        baseTotal: baseTotal > 0 ? baseTotal : undefined,
         total: updatedTotal,
-        note: fixNote,
+        internalNote: fixNote,
       });
 
       reload();
@@ -240,7 +245,7 @@ export function OrdersPage() {
       'Address',
       'Nawris SKU',
       'Client Code',
-      'Note',
+      'Bundle Qty',
       'Quantity',
       'Order Bump',
       'Customer Pays',
@@ -267,7 +272,7 @@ export function OrdersPage() {
         o.address || o.city,
         o.nawrisSku || '',
         o.clientCode || '',
-        o.note || '',
+        o.bundleQty ? `${o.bundleQty}h` : '',
         String(o.quantity),
         o.orderBumpIncluded ? `Yes (+${o.orderBumpPrice})` : 'No',
         String(o.total),
@@ -494,6 +499,11 @@ export function OrdersPage() {
                             </div>
                             <div className="text-[11px] font-medium text-slate-500">
                               {order.productName} • الكمية: {order.quantity}
+                              {order.bundleQty && (
+                                <span className="mr-1.5 inline-block rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-800">
+                                  باقة {order.bundleQty} حبات
+                                </span>
+                              )}
                             </div>
                             {order.nawrisSku && (
                               <div className="mt-0.5 text-[10px] font-bold text-slate-500" dir="ltr">
@@ -922,12 +932,13 @@ export function OrdersPage() {
 
               <div>
                 <label className="mb-1 block text-xs font-bold text-slate-700">
-                  ملاحظات للمندوب
+                  ملاحظة داخلية للإدارة (لا تظهر للعميل)
                 </label>
                 <input
                   type="text"
                   value={fixNote}
                   onChange={(e) => setFixNote(e.target.value)}
+                  placeholder="ملاحظة داخلية اختيارية لفريق التأكيد..."
                   className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold outline-none focus:border-teal-700 focus:bg-white"
                 />
               </div>

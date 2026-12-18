@@ -26,8 +26,8 @@ export interface ErpDispatchPayload {
   wilayaCode: string;
   commune: string;
   clientCode: string;
-  note: string;
   nawrisSku: string;
+  bundleQty?: number;
   nawrisReady: boolean;
   funnelName: string;
   funnelSlug: string;
@@ -93,8 +93,8 @@ function buildOrderPayload(order: Order): Record<string, unknown> {
     wilayaCode: order.wilayaCode || '',
     commune: order.commune || '',
     clientCode: order.clientCode || DEFAULT_NAWRIS_CLIENT_CODE,
-    note: order.note || '',
     nawrisSku: order.nawrisSku || '',
+    bundleQty: order.bundleQty || order.quantity,
     nawrisReady: Boolean(order.nawrisReady),
     quantity: order.quantity,
     unitPrice: order.unitPrice,
@@ -133,8 +133,8 @@ export function buildArenciaErpUrl(baseUrl: string, data: ErpDispatchPayload): s
     commune: data.commune || '',
     address: data.address || data.city || '',
     client_code: data.clientCode || DEFAULT_NAWRIS_CLIENT_CODE,
-    note: data.note || '',
     nawris_sku: data.nawrisSku || '',
+    bundle_qty: String(data.bundleQty || data.quantity || 1),
     nawris_ready: data.nawrisReady ? 'yes' : 'no',
     product: formattedProduct,
     funnel_name: data.funnelName || '',
@@ -314,8 +314,8 @@ function toErpOrderPayload(order: Order, sessionId = ''): ErpDispatchPayload {
     wilayaCode: order.wilayaCode || '',
     commune: order.commune || '',
     clientCode: order.clientCode || DEFAULT_NAWRIS_CLIENT_CODE,
-    note: order.note || '',
     nawrisSku: order.nawrisSku || '',
+    bundleQty: order.bundleQty || order.quantity,
     nawrisReady: Boolean(order.nawrisReady),
     funnelName: order.funnelName,
     funnelSlug: order.funnelSlug,

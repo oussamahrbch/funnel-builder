@@ -86,7 +86,7 @@ export function validateOrderForNawris(
   const cityName = (order.wilaya || order.city || '').trim();
   const cityObj = findNawrisCity(cityName);
   if (!cityObj) {
-    errors.push('المدينة غير موجودة في قائمة النورس');
+    errors.push('المدينة غير موجودة في قائمة المدن المعتمدة');
   }
 
   // 3. Wilaya & mandatory area (commune) check
@@ -129,12 +129,19 @@ export function validateOrderForNawris(
     errors.push('الكمية يجب أن تكون 1 على الأقل');
   }
 
-  // 7. Total = price * qty + bump check
+  // 7. Total = bundle/base total + bump check
   const unitPrice = Number(order.unitPrice) || 0;
   const bump = order.orderBumpIncluded ? Number(order.orderBumpPrice) || 0 : 0;
-  const expectedTotal = unitPrice * Math.max(1, qty) + bump;
+  const baseTotal =
+    Number(order.baseTotal) > 0
+      ? Number(order.baseTotal)
+      : unitPrice * Math.max(1, qty);
+  const expectedTotal = baseTotal + bump;
   const actualTotal = Number(order.total) || 0;
-  if (actualTotal <= 0 || (unitPrice > 0 && Math.abs(actualTotal - expectedTotal) > 0.01)) {
+  if (
+    actualTotal <= 0 ||
+    (baseTotal > 0 && Math.abs(actualTotal - expectedTotal) > 0.01)
+  ) {
     errors.push('عدم تطابق المجموع');
   }
 

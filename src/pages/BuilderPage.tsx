@@ -32,46 +32,47 @@ import {
 import { createBlankFunnel, FALLBACK_PRODUCT_SVG } from '../data/demoFunnels';
 import type { Funnel } from '../types/funnel';
 import { calcDiscountPercent, getPublicFunnelPath, slugify } from '../utils/format';
+import { ArrowDown, ArrowUp, RotateCcw } from 'lucide-react';
+import {
+  DEFAULT_BACKGROUND_COLOR,
+  DEFAULT_MEDIA_MODE,
+  DEFAULT_PRIMARY_COLOR,
+  DEFAULT_SECONDARY_COLOR,
+  DEFAULT_SECTION_ORDER,
+} from '../data/demoFunnels';
+import type { FunnelSectionId, MediaMode } from '../types/funnel';
+import {
+  compressImageFile,
+  resolveMediaUrl,
+  saveUploadedVideo,
+} from '../utils/mediaStore';
 import { getFunnelById, isSlugTaken, saveFunnel } from '../utils/storage';
 
 type BuilderTab = 'basic' | 'pricing' | 'form' | 'integrations' | 'content';
 
 const COLOR_PRESETS = [
-  { name: 'زمردي ملكي', primary: '#0f766e', secondary: '#d97706' },
-  { name: 'نيلي عصري', primary: '#4f46e5', secondary: '#f59e0b' },
-  { name: 'أسود فاخر', primary: '#111827', secondary: '#ca8a04' },
-  { name: 'قرمزي حيوي', primary: '#be123c', secondary: '#0284c7' },
-  { name: 'أزرق موثوق', primary: '#1d4ed8', secondary: '#10b981' },
+  {
+    name: 'شوكولاتة وكريمي وذهبي (افتراضي)',
+    primary: '#5C3317',
+    secondary: '#C9A227',
+    background: '#FFF6E8',
+  },
+  { name: 'زمردي ملكي', primary: '#0f766e', secondary: '#d97706', background: '#f8fafc' },
+  { name: 'نيلي عصري', primary: '#4f46e5', secondary: '#f59e0b', background: '#f8fafc' },
+  { name: 'أسود فاخر', primary: '#111827', secondary: '#ca8a04', background: '#ffffff' },
+  { name: 'قرمزي حيوي', primary: '#be123c', secondary: '#0284c7', background: '#fff1f2' },
 ];
 
-const CURRENCY_OPTIONS = ['درهم', 'ر.س', 'د.إ', 'د.ك', 'ج.م', 'USD', 'EUR'];
+const SECTION_LABELS: Record<FunnelSectionId, string> = {
+  media: 'الفيديو والصور (Video/Images)',
+  form: 'استمارة الطلب (Order Form)',
+  benefits: 'المميزات (Benefits)',
+  reviews: 'آراء العملاء (Reviews)',
+  faq: 'الأسئلة الشائعة (FAQ)',
+  related: 'منتجات أخرى (Related Products)',
+};
 
-async function compressImageFile(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error('Failed to read file'));
-    reader.onload = () => {
-      const img = new Image();
-      img.onerror = () => reject(new Error('Invalid image'));
-      img.onload = () => {
-        const maxWidth = 800;
-        const scale = img.width > maxWidth ? maxWidth / img.width : 1;
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.round(img.width * scale);
-        canvas.height = Math.round(img.height * scale);
-        const ctx = canvas.getContext('2d');
-        if (!ctx) {
-          resolve(String(reader.result));
-          return;
-        }
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL('image/jpeg', 0.8));
-      };
-      img.src = String(reader.result);
-    };
-    reader.readAsDataURL(file);
-  });
-}
+const CURRENCY_OPTIONS = ['درهم', 'ر.س', 'د.إ', 'د.ك', 'ج.م', 'USD', 'EUR'];
 
 export function BuilderPage() {
   const { id } = useParams<{ id: string }>();
@@ -94,6 +95,57 @@ export function BuilderPage() {
   const [slugTouched, setSlugTouched] = useState(Boolean(editId));
   const [photoInput, setPhotoInput] = useState('');
   const [scriptModalOpen, setScriptModalOpen] = useState(false);
+  const [videoUploading, setVideoUploading] = useState(false);
+  const [videoPreviewUrl, setVideoPreviewUrl] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    const raw = (funnel.videoUrl || '').trim();
+    if (!raw) {
+      setVideoPreviewUrl('');
+      return;
+    }
+    if (raw.startsWith('idb://')) {
+      resolveMediaUrl(raw).then((blobUrl) => {
+        if (active) setVideoPreviewUrl(blobUrl);
+      });
+    } else {
+      setVideoPreviewUrl(raw);
+    }
+    return () => {
+      active = false;
+    };
+  }, [funnel.videoUrl]);
+
+  const currentSectionOrder: FunnelSectionId[] =
+    funnel.sectionOrder && funnel.sectionOrder.length > 0
+      ? funnel.sectionOrder
+      : DEFAULT_SECTION_ORDER;
+
+  const moveSection = (idx: number, dir: -1 | 1) => {
+    const targetIdx = idx + dir;
+    if (targetIdx < 0 || targetIdx >= currentSectionOrder.length) return;
+    const copy = [...currentSectionOrder];
+    const [moved] = copy.splice(idx, 1);
+    copy.splice(targetIdx, 0, moved);
+    updateField('sectionOrder', copy);
+  };
+
+  const handleVideoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setVideoUploading(true);
+    try {
+      const uri = await saveUploadedVideo(file);
+      updateField('videoUrl', uri);
+      showToast('تم رفع الفيديو وضغطه وحفظه بنجاح');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'تعذر رفع الفيديو', 'error');
+    } finally {
+      setVideoUploading(false);
+      e.target.value = '';
+    }
+  };
 
   useEffect(() => {
     if (editId) {
@@ -427,19 +479,158 @@ export function BuilderPage() {
                   />
                 </div>
 
-                <div>
-                  <label className="mb-1.5 flex items-center gap-1.5 text-xs font-extrabold text-slate-700">
-                    <Video className="h-4 w-4 text-teal-700" />
-                    <span>رابط الفيديو الرئيسي (MP4 / YouTube / Vimeo)</span>
-                  </label>
-                  <input
-                    type="url"
-                    dir="ltr"
-                    value={funnel.videoUrl}
-                    onChange={(e) => updateField('videoUrl', e.target.value)}
-                    placeholder="https://.../video.mp4 or https://youtube.com/watch?v=..."
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-medium outline-none focus:border-teal-700 focus:bg-white"
-                  />
+                {/* Media Mode + Optional Video URL / Upload */}
+                <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
+                  <div>
+                    <label className="mb-1.5 block text-xs font-extrabold text-slate-800">
+                      وضع عرض الوسائط (Media Mode)
+                    </label>
+                    <div className="grid grid-cols-3 gap-2">
+                      {(
+                        [
+                          { id: 'video_and_images', label: 'فيديو + صور' },
+                          { id: 'images_only', label: 'صور فقط' },
+                          { id: 'video_only', label: 'فيديو فقط' },
+                        ] as { id: MediaMode; label: string }[]
+                      ).map((m) => (
+                        <button
+                          key={m.id}
+                          type="button"
+                          onClick={() => updateField('mediaMode', m.id)}
+                          className={`rounded-xl border py-2 text-xs font-extrabold transition ${
+                            (funnel.mediaMode || DEFAULT_MEDIA_MODE) === m.id
+                              ? 'bg-teal-700 text-white border-teal-700'
+                              : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                          }`}
+                        >
+                          {m.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                      <label className="flex items-center gap-1.5 text-xs font-extrabold text-slate-700">
+                        <Video className="h-4 w-4 text-teal-700" />
+                        <span>الفيديو (اختياري — رابط أو رفع من الجهاز)</span>
+                      </label>
+                      <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-white border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100">
+                        <Video className="h-3.5 w-3.5 text-teal-700" />
+                        <span>{videoUploading ? 'جاري الرفع والضغط…' : 'رفع فيديو من الجهاز'}</span>
+                        <input
+                          type="file"
+                          accept="video/*"
+                          onChange={handleVideoUpload}
+                          className="sr-only"
+                        />
+                      </label>
+                    </div>
+                    <input
+                      type="text"
+                      dir="ltr"
+                      value={funnel.videoUrl}
+                      onChange={(e) => updateField('videoUrl', e.target.value)}
+                      placeholder="https://.../video.mp4 or https://youtube.com/watch?v=..."
+                      className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-medium outline-none focus:border-teal-700"
+                    />
+                    {videoPreviewUrl && !videoPreviewUrl.includes('youtube') && !videoPreviewUrl.includes('vimeo') && (
+                      <div className="mt-2 rounded-xl border border-slate-200 bg-black p-2">
+                        <video
+                          src={videoPreviewUrl}
+                          controls
+                          muted
+                          className="max-h-40 w-full rounded-lg object-contain"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => updateField('videoUrl', '')}
+                          className="mt-1.5 inline-flex items-center gap-1 rounded-lg bg-rose-600 px-2.5 py-1 text-[11px] font-bold text-white"
+                        >
+                          حذف الفيديو
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Section Order Selector */}
+                <div className="rounded-2xl border border-amber-200 bg-amber-50/50 p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h3 className="text-xs font-black text-slate-900">
+                        ترتيب أقسام الصفحة (Section Order)
+                      </h3>
+                      <p className="text-[11px] font-medium text-slate-600">
+                        تحكم في ظهور الفيديو/الصور أولاً أو الفورم مباشرة عند الدخول
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateField('sectionOrder', [
+                            'form',
+                            'media',
+                            'benefits',
+                            'reviews',
+                            'faq',
+                            'related',
+                          ])
+                        }
+                        className={`rounded-lg border px-2.5 py-1 text-[11px] font-extrabold transition ${
+                          currentSectionOrder[0] === 'form'
+                            ? 'bg-amber-600 text-white border-amber-600'
+                            : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                        }`}
+                      >
+                        الفورم أولاً (Form First)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => updateField('sectionOrder', [...DEFAULT_SECTION_ORDER])}
+                        className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-100"
+                      >
+                        الترتيب الافتراضي
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    {currentSectionOrder.map((secId, idx) => (
+                      <div
+                        key={secId}
+                        className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-800"
+                      >
+                        <div className="flex items-center gap-2">
+                          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-slate-100 text-[11px] font-black text-slate-700">
+                            {idx + 1}
+                          </span>
+                          <span>{SECTION_LABELS[secId]}</span>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            disabled={idx === 0}
+                            onClick={() => moveSection(idx, -1)}
+                            className="rounded-lg border border-slate-200 p-1 text-slate-600 hover:bg-slate-100 disabled:opacity-30"
+                            aria-label="تحريك للأعلى"
+                          >
+                            <ArrowUp className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={idx === currentSectionOrder.length - 1}
+                            onClick={() => moveSection(idx, 1)}
+                            className="rounded-lg border border-slate-200 p-1 text-slate-600 hover:bg-slate-100 disabled:opacity-30"
+                            aria-label="تحريك للأسفل"
+                          >
+                            <ArrowDown className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 </div>
 
                 {/* Product Photos */}
@@ -529,7 +720,19 @@ export function BuilderPage() {
                       min={0}
                       step="any"
                       value={funnel.price}
-                      onChange={(e) => updateField('price', Number(e.target.value) || 0)}
+                      onChange={(e) => {
+                        const v = Number(e.target.value) || 0;
+                        setFunnel((prev) => ({
+                          ...prev,
+                          price: v,
+                          bundles: {
+                            enabled: prev.bundles?.enabled ?? true,
+                            price1: v,
+                            price3: prev.bundles?.price3 ?? Math.round(v * 3 * 0.85),
+                            price4: prev.bundles?.price4 ?? Math.round(v * 4 * 0.8),
+                          },
+                        }));
+                      }}
                       className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-black outline-none focus:border-teal-700 focus:bg-white"
                     />
                   </div>
@@ -556,6 +759,99 @@ export function BuilderPage() {
                       onChange={(e) => updateField('currency', e.target.value)}
                       className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-bold outline-none focus:border-teal-700 focus:bg-white"
                     />
+                  </div>
+                </div>
+
+                {/* Bundle Pricing 1 / 3 / 4 pieces */}
+                <div className="rounded-2xl border border-amber-200 bg-amber-50/50 p-4 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h3 className="text-xs font-black text-slate-900">
+                        أسعار الباقات (Bundle Pricing: 1 / 3 / 4 حبات)
+                      </h3>
+                      <p className="text-[11px] font-medium text-slate-600">
+                        يظهر للمشتري خيارات الباقات مع تحديث الكمية والمجموع تلقائياً
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateField('bundles', {
+                          enabled: !(funnel.bundles?.enabled ?? true),
+                          price1: funnel.bundles?.price1 ?? funnel.price,
+                          price3: funnel.bundles?.price3 ?? Math.round(funnel.price * 3 * 0.85),
+                          price4: funnel.bundles?.price4 ?? Math.round(funnel.price * 4 * 0.8),
+                        })
+                      }
+                      className={`rounded-xl px-3 py-1 text-xs font-extrabold ${
+                        (funnel.bundles?.enabled ?? true)
+                          ? 'bg-emerald-600 text-white'
+                          : 'bg-slate-200 text-slate-700'
+                      }`}
+                    >
+                      {(funnel.bundles?.enabled ?? true) ? 'مفعّل' : 'معطّل'}
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-3 gap-3">
+                    <div>
+                      <label className="mb-1 block text-xs font-bold text-slate-700">سعر 1 حبة</label>
+                      <input
+                        type="number"
+                        min={0}
+                        step="any"
+                        value={funnel.bundles?.price1 ?? funnel.price}
+                        onChange={(e) => {
+                          const v = Number(e.target.value) || 0;
+                          setFunnel((prev) => ({
+                            ...prev,
+                            price: v,
+                            bundles: {
+                              enabled: prev.bundles?.enabled ?? true,
+                              price1: v,
+                              price3: prev.bundles?.price3 ?? Math.round(v * 3 * 0.85),
+                              price4: prev.bundles?.price4 ?? Math.round(v * 4 * 0.8),
+                            },
+                          }));
+                        }}
+                        className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-black outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-bold text-slate-700">سعر 3 حبات</label>
+                      <input
+                        type="number"
+                        min={0}
+                        step="any"
+                        value={funnel.bundles?.price3 ?? Math.round(funnel.price * 3 * 0.85)}
+                        onChange={(e) =>
+                          updateField('bundles', {
+                            enabled: funnel.bundles?.enabled ?? true,
+                            price1: funnel.bundles?.price1 ?? funnel.price,
+                            price3: Number(e.target.value) || 0,
+                            price4: funnel.bundles?.price4 ?? Math.round(funnel.price * 4 * 0.8),
+                          })
+                        }
+                        className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-black outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-bold text-slate-700">سعر 4 حبات</label>
+                      <input
+                        type="number"
+                        min={0}
+                        step="any"
+                        value={funnel.bundles?.price4 ?? Math.round(funnel.price * 4 * 0.8)}
+                        onChange={(e) =>
+                          updateField('bundles', {
+                            enabled: funnel.bundles?.enabled ?? true,
+                            price1: funnel.bundles?.price1 ?? funnel.price,
+                            price3: funnel.bundles?.price3 ?? Math.round(funnel.price * 3 * 0.85),
+                            price4: Number(e.target.value) || 0,
+                          })
+                        }
+                        className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-black outline-none"
+                      />
+                    </div>
                   </div>
                 </div>
 
@@ -988,48 +1284,86 @@ export function BuilderPage() {
 
                 {/* Colors */}
                 <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-4">
-                  <h3 className="text-xs font-black text-slate-900">
-                    ألوان الفانيل (Primary & Secondary Colors)
-                  </h3>
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-xs font-black text-slate-900">
+                      ألوان الفانيل الاختيارية (Primary / Secondary / Background)
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setFunnel((prev) => ({
+                          ...prev,
+                          primaryColor: DEFAULT_PRIMARY_COLOR,
+                          secondaryColor: DEFAULT_SECONDARY_COLOR,
+                          backgroundColor: DEFAULT_BACKGROUND_COLOR,
+                        }))
+                      }
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-100"
+                    >
+                      <RotateCcw className="h-3 w-3" />
+                      <span>الافتراضي (شوكولاتة / كريمي / ذهبي)</span>
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                     <div>
                       <label className="mb-1 block text-xs font-bold text-slate-700">
-                        اللون الأساسي (Primary Color)
+                        اللون الأساسي (Primary)
                       </label>
                       <div className="flex items-center gap-2">
                         <input
                           type="color"
-                          value={funnel.primaryColor}
+                          value={funnel.primaryColor || DEFAULT_PRIMARY_COLOR}
                           onChange={(e) => updateField('primaryColor', e.target.value)}
-                          className="h-10 w-12 cursor-pointer rounded-lg border border-slate-200 bg-white p-1"
+                          className="h-10 w-10 shrink-0 cursor-pointer rounded-lg border border-slate-200 bg-white p-1"
                         />
                         <input
                           type="text"
                           dir="ltr"
-                          value={funnel.primaryColor}
+                          value={funnel.primaryColor || DEFAULT_PRIMARY_COLOR}
                           onChange={(e) => updateField('primaryColor', e.target.value)}
-                          className="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold uppercase outline-none"
+                          className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-bold uppercase outline-none"
                         />
                       </div>
                     </div>
 
                     <div>
                       <label className="mb-1 block text-xs font-bold text-slate-700">
-                        اللون الثانوي (Secondary Color)
+                        اللون الثانوي (Secondary)
                       </label>
                       <div className="flex items-center gap-2">
                         <input
                           type="color"
-                          value={funnel.secondaryColor}
+                          value={funnel.secondaryColor || DEFAULT_SECONDARY_COLOR}
                           onChange={(e) => updateField('secondaryColor', e.target.value)}
-                          className="h-10 w-12 cursor-pointer rounded-lg border border-slate-200 bg-white p-1"
+                          className="h-10 w-10 shrink-0 cursor-pointer rounded-lg border border-slate-200 bg-white p-1"
                         />
                         <input
                           type="text"
                           dir="ltr"
-                          value={funnel.secondaryColor}
+                          value={funnel.secondaryColor || DEFAULT_SECONDARY_COLOR}
                           onChange={(e) => updateField('secondaryColor', e.target.value)}
-                          className="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold uppercase outline-none"
+                          className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-bold uppercase outline-none"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="mb-1 block text-xs font-bold text-slate-700">
+                        لون الخلفية (Background)
+                      </label>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="color"
+                          value={funnel.backgroundColor || DEFAULT_BACKGROUND_COLOR}
+                          onChange={(e) => updateField('backgroundColor', e.target.value)}
+                          className="h-10 w-10 shrink-0 cursor-pointer rounded-lg border border-slate-200 bg-white p-1"
+                        />
+                        <input
+                          type="text"
+                          dir="ltr"
+                          value={funnel.backgroundColor || DEFAULT_BACKGROUND_COLOR}
+                          onChange={(e) => updateField('backgroundColor', e.target.value)}
+                          className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-bold uppercase outline-none"
                         />
                       </div>
                     </div>
@@ -1045,6 +1379,7 @@ export function BuilderPage() {
                             ...prev,
                             primaryColor: preset.primary,
                             secondaryColor: preset.secondary,
+                            backgroundColor: preset.background,
                           }))
                         }
                         className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100"
@@ -1057,6 +1392,10 @@ export function BuilderPage() {
                           <span
                             className="h-3.5 w-3.5 rounded-full border border-white"
                             style={{ backgroundColor: preset.secondary }}
+                          />
+                          <span
+                            className="h-3.5 w-3.5 rounded-full border border-slate-300"
+                            style={{ backgroundColor: preset.background }}
                           />
                         </span>
                         <span>{preset.name}</span>

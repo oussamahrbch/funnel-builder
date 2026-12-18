@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Volume2, VolumeX, Play } from 'lucide-react';
-import { FALLBACK_PRODUCT_SVG } from '../../data/demoFunnels';
+import { Image as ImageIcon, Play, Volume2, VolumeX } from 'lucide-react';
+import { DEFAULT_MEDIA_MODE, FALLBACK_PRODUCT_SVG } from '../../data/demoFunnels';
+import type { MediaMode } from '../../types/funnel';
+import { resolveMediaUrl } from '../../utils/mediaStore';
 
 interface HeroVideoProps {
   videoUrl: string;
@@ -8,6 +10,7 @@ interface HeroVideoProps {
   productName: string;
   discountPercent: number;
   primaryColor: string;
+  mediaMode?: MediaMode;
 }
 
 function getYouTubeEmbedUrl(url: string): string | null {
@@ -51,21 +54,66 @@ export function HeroVideo({
   productName,
   discountPercent,
   primaryColor,
+  mediaMode = DEFAULT_MEDIA_MODE,
 }: HeroVideoProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [muted, setMuted] = useState(true);
   const [videoFailed, setVideoFailed] = useState(false);
+  const [resolvedVideo, setResolvedVideo] = useState<string>('');
+  const [activeTab, setActiveTab] = useState<'video' | 'image'>('video');
+  const [activePhotoIdx, setActivePhotoIdx] = useState(0);
 
-  const cleanUrl = (videoUrl || '').trim();
-  const poster = productPhotos[0] || FALLBACK_PRODUCT_SVG;
+  const rawVideo = (videoUrl || '').trim();
+  const photos = productPhotos.length > 0 ? productPhotos : [FALLBACK_PRODUCT_SVG];
+  const currentPhoto = photos[activePhotoIdx] || photos[0] || FALLBACK_PRODUCT_SVG;
 
   useEffect(() => {
+    let revokedUrl = '';
+    let active = true;
     setVideoFailed(false);
     setMuted(true);
-  }, [cleanUrl]);
 
-  const ytEmbed = cleanUrl ? getYouTubeEmbedUrl(cleanUrl) : null;
-  const vimeoEmbed = !ytEmbed && cleanUrl ? getVimeoEmbedUrl(cleanUrl) : null;
+    if (!rawVideo) {
+      setResolvedVideo('');
+      return;
+    }
+
+    if (rawVideo.startsWith('idb://')) {
+      resolveMediaUrl(rawVideo).then((blobUrl) => {
+        if (!active) {
+          if (blobUrl.startsWith('blob:')) URL.revokeObjectURL(blobUrl);
+          return;
+        }
+        revokedUrl = blobUrl;
+        setResolvedVideo(blobUrl);
+      });
+    } else {
+      setResolvedVideo(rawVideo);
+    }
+
+    return () => {
+      active = false;
+      if (revokedUrl && revokedUrl.startsWith('blob:')) {
+        URL.revokeObjectURL(revokedUrl);
+      }
+    };
+  }, [rawVideo]);
+
+  useEffect(() => {
+    if (mediaMode === 'images_only' || !rawVideo) {
+      setActiveTab('image');
+    } else {
+      setActiveTab('video');
+    }
+    setActivePhotoIdx(0);
+  }, [mediaMode, rawVideo]);
+
+  const ytEmbed = resolvedVideo ? getYouTubeEmbedUrl(resolvedVideo) : null;
+  const vimeoEmbed = !ytEmbed && resolvedVideo ? getVimeoEmbedUrl(resolvedVideo) : null;
+  const hasPlayableVideo = Boolean(resolvedVideo) && !videoFailed && mediaMode !== 'images_only';
+  const showVideoFrame = activeTab === 'video' && hasPlayableVideo;
+  const showThumbStrip =
+    mediaMode !== 'video_only' && (productPhotos.length > 0 || (mediaMode === 'video_and_images' && hasPlayableVideo));
 
   const toggleMute = () => {
     const el = videoRef.current;
@@ -88,64 +136,121 @@ export function HeroVideo({
         </div>
       )}
 
-      {ytEmbed ? (
-        <div className="aspect-video w-full bg-black">
-          <iframe
-            src={ytEmbed}
-            title={productName}
-            className="h-full w-full"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-            allowFullScreen
-          />
-        </div>
-      ) : vimeoEmbed ? (
-        <div className="aspect-video w-full bg-black">
-          <iframe
-            src={vimeoEmbed}
-            title={productName}
-            className="h-full w-full"
-            allow="autoplay; fullscreen; picture-in-picture"
-            allowFullScreen
-          />
-        </div>
-      ) : cleanUrl && !videoFailed ? (
-        <div className="relative aspect-[4/3] sm:aspect-video w-full bg-slate-950">
-          <video
-            ref={videoRef}
-            src={cleanUrl}
-            poster={poster}
-            autoPlay
-            muted={muted}
-            loop
-            playsInline
-            controls
-            preload="metadata"
-            onError={() => setVideoFailed(true)}
-            className="h-full w-full object-cover"
-          />
-          <button
-            type="button"
-            onClick={toggleMute}
-            className="absolute top-3 left-3 z-20 inline-flex items-center gap-1.5 rounded-full bg-slate-950/75 px-3 py-1.5 text-xs font-bold text-white backdrop-blur-xs border border-white/15 hover:bg-slate-900"
-          >
-            {muted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
-            <span>{muted ? 'تشغيل الصوت' : 'كتم الصوت'}</span>
-          </button>
-        </div>
+      {showVideoFrame ? (
+        ytEmbed ? (
+          <div className="aspect-video w-full bg-black">
+            <iframe
+              src={ytEmbed}
+              title={productName}
+              className="h-full w-full"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowFullScreen
+            />
+          </div>
+        ) : vimeoEmbed ? (
+          <div className="aspect-video w-full bg-black">
+            <iframe
+              src={vimeoEmbed}
+              title={productName}
+              className="h-full w-full"
+              allow="autoplay; fullscreen; picture-in-picture"
+              allowFullScreen
+            />
+          </div>
+        ) : (
+          <div className="relative aspect-[4/3] sm:aspect-video w-full bg-slate-950">
+            <video
+              ref={videoRef}
+              src={resolvedVideo}
+              poster={currentPhoto}
+              autoPlay
+              muted={muted}
+              loop
+              playsInline
+              controls
+              preload="metadata"
+              onError={() => setVideoFailed(true)}
+              className="h-full w-full object-cover"
+            />
+            <button
+              type="button"
+              onClick={toggleMute}
+              className="absolute top-3 left-3 z-20 inline-flex items-center gap-1.5 rounded-full bg-slate-950/75 px-3 py-1.5 text-xs font-bold text-white backdrop-blur-xs border border-white/15 hover:bg-slate-900"
+            >
+              {muted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
+              <span>{muted ? 'تشغيل الصوت' : 'كتم الصوت'}</span>
+            </button>
+          </div>
+        )
       ) : (
         <div className="relative aspect-[4/3] w-full bg-slate-100">
           <img
-            src={poster}
+            src={currentPhoto}
             alt={productName}
             onError={(e) => {
               e.currentTarget.src = FALLBACK_PRODUCT_SVG;
             }}
             className="h-full w-full object-cover"
           />
-          {cleanUrl && videoFailed && (
-            <div className="absolute bottom-3 left-3 inline-flex items-center gap-1 rounded-full bg-slate-900/75 px-2.5 py-1 text-[11px] font-bold text-white">
-              <Play className="h-3 w-3" />
-              <span>صورة المنتج</span>
+          {hasPlayableVideo && (
+            <button
+              type="button"
+              onClick={() => setActiveTab('video')}
+              className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-slate-950/80 px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-900"
+            >
+              <Play className="h-3.5 w-3.5" />
+              <span>مشاهدة الفيديو</span>
+            </button>
+          )}
+        </div>
+      )}
+
+      {showThumbStrip && (
+        <div className="flex items-center gap-2 overflow-x-auto bg-white/95 px-3 py-2.5 border-t border-slate-200/80">
+          {hasPlayableVideo && mediaMode === 'video_and_images' && (
+            <button
+              type="button"
+              onClick={() => setActiveTab('video')}
+              className={`flex h-12 shrink-0 items-center gap-1.5 rounded-xl border-2 px-3 text-xs font-extrabold transition ${
+                activeTab === 'video' ? 'bg-slate-900 text-white' : 'border-slate-200 bg-slate-50 text-slate-700'
+              }`}
+              style={activeTab === 'video' ? { borderColor: primaryColor } : undefined}
+            >
+              <Play className="h-3.5 w-3.5" />
+              <span>فيديو</span>
+            </button>
+          )}
+          {productPhotos.map((photo, idx) => {
+            const isSelected = activeTab === 'image' && activePhotoIdx === idx;
+            return (
+              <button
+                key={`${photo.slice(0, 32)}-${idx}`}
+                type="button"
+                onClick={() => {
+                  setActiveTab('image');
+                  setActivePhotoIdx(idx);
+                }}
+                className={`relative h-12 w-12 shrink-0 overflow-hidden rounded-xl border-2 transition ${
+                  isSelected ? 'scale-105 shadow-sm' : 'border-slate-200 opacity-75 hover:opacity-100'
+                }`}
+                style={isSelected ? { borderColor: primaryColor } : undefined}
+                aria-label={`صورة ${idx + 1}`}
+              >
+                <img
+                  src={photo}
+                  alt={`${productName} ${idx + 1}`}
+                  onError={(e) => {
+                    e.currentTarget.src = FALLBACK_PRODUCT_SVG;
+                  }}
+                  className="h-full w-full object-cover"
+                />
+              </button>
+            );
+          })}
+          {productPhotos.length === 0 && mediaMode === 'images_only' && (
+            <div className="flex items-center gap-1.5 text-xs font-bold text-slate-500 px-2">
+              <ImageIcon className="h-4 w-4" />
+              <span>وضع الصور فقط</span>
             </div>
           )}
         </div>

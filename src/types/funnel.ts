@@ -44,6 +44,17 @@ export interface FaqItem {
 
 export type FunnelStatus = 'active' | 'draft';
 
+export type MediaMode = 'video_only' | 'images_only' | 'video_and_images';
+
+export type FunnelSectionId = 'media' | 'form' | 'benefits' | 'reviews' | 'faq' | 'related';
+
+export interface BundlePricing {
+  enabled?: boolean;
+  price1: number;
+  price3: number;
+  price4: number;
+}
+
 export interface Funnel {
   id: string;
   name: string;
@@ -54,8 +65,11 @@ export interface Funnel {
   subheadline: string;
   productPhotos: string[];
   videoUrl: string;
+  mediaMode?: MediaMode;
+  sectionOrder?: FunnelSectionId[];
   price: number;
   oldPrice: number;
+  bundles?: BundlePricing;
   currency: string;
   orderBump: OrderBumpConfig;
   formFields: FormFieldsConfig;
@@ -65,6 +79,7 @@ export interface Funnel {
   deliveryText: string;
   primaryColor: string;
   secondaryColor: string;
+  backgroundColor?: string;
   benefits: BenefitItem[];
   reviews: ReviewItem[];
   faqs: FaqItem[];
@@ -86,14 +101,19 @@ export interface Product {
   slug: string;
   photos: string[];
   videoUrl: string;
+  mediaMode?: MediaMode;
   price: number;
   oldPrice: number;
+  bundles?: BundlePricing;
   currency: string;
   nawrisSku: string;
   stock: number;
   productCost: number;
   deliveryCost: number;
   profit: number;
+  primaryColor?: string;
+  secondaryColor?: string;
+  backgroundColor?: string;
   funnelId: string;
   funnelSlug: string;
   createdAt: string;
@@ -120,11 +140,14 @@ export interface Order {
   commune?: string;
   clientCode?: string;
   note?: string;
+  internalNote?: string;
   nawrisSku?: string;
   nawrisReady?: boolean;
   nawrisErrors?: string[];
   quantity: number;
+  bundleQty?: number;
   unitPrice: number;
+  baseTotal?: number;
   orderBumpIncluded: boolean;
   orderBumpText: string;
   orderBumpPrice: number;

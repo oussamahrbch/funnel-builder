@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
-  FileText,
   Home,
   Loader2,
   MapPin,
@@ -11,10 +10,13 @@ import {
   Plus,
   ShieldCheck,
   ShoppingBag,
+  Sparkles,
   Truck,
   User,
 } from 'lucide-react';
 import { resolveNawrisClientCode, resolveNawrisSku } from '../../config/nawris';
+import { getBundleBaseTotal } from '../../context/CartContext';
+import { DEFAULT_PRIMARY_COLOR, DEFAULT_SECONDARY_COLOR } from '../../data/demoFunnels';
 import {
   extractAreaCode,
   findNawrisCity,
@@ -53,7 +55,6 @@ export function OrderForm({
   const [city, setCity] = useState('');
   const [commune, setCommune] = useState('');
   const [streetAddress, setStreetAddress] = useState('');
-  const [note, setNote] = useState('');
   const [quantity, setQuantity] = useState(1);
   const [orderBumpIncluded, setOrderBumpIncluded] = useState(
     Boolean(funnel.orderBump.enabled && funnel.orderBump.checkedByDefault)
@@ -92,10 +93,17 @@ export function OrderForm({
     });
   };
 
-  const unitPrice = Number(funnel.price) || 0;
+  const primaryColor = funnel.primaryColor || DEFAULT_PRIMARY_COLOR;
+  const secondaryColor = funnel.secondaryColor || DEFAULT_SECONDARY_COLOR;
+  const price1 = Number(funnel.bundles?.price1 ?? funnel.price) || 0;
+  const price3 = Number(funnel.bundles?.price3) || Math.round(price1 * 3 * 0.85);
+  const price4 = Number(funnel.bundles?.price4) || Math.round(price1 * 4 * 0.8);
+  const showBundles = funnel.bundles?.enabled !== false && price1 > 0;
+
   const bumpPrice =
     funnel.orderBump.enabled && orderBumpIncluded ? Number(funnel.orderBump.price) || 0 : 0;
-  const subtotal = unitPrice * Math.max(1, quantity);
+  const subtotal = getBundleBaseTotal(funnel, quantity);
+  const unitPrice = Math.round((subtotal / Math.max(1, quantity)) * 100) / 100;
   const total = subtotal + bumpPrice;
 
   const handleCityChange = (nextCity: string) => {
@@ -130,7 +138,7 @@ export function OrderForm({
     // City must be chosen from Nawris dropdown
     const cityObj = findNawrisCity(city);
     if (!cityObj) {
-      setErrorMsg('يرجى اختيار المدينة من قائمة النورس.');
+      setErrorMsg('يرجى اختيار المدينة من القائمة.');
       return;
     }
 
@@ -201,10 +209,11 @@ export function OrderForm({
         wilayaCode,
         commune,
         clientCode: resolveNawrisClientCode(funnel),
-        note: note.trim(),
         nawrisSku: (funnel.nawrisSku || '').trim() || resolveNawrisSku(funnel),
         quantity: qty,
+        bundleQty: qty === 1 || qty === 3 || qty === 4 ? qty : undefined,
         unitPrice,
+        baseTotal: subtotal,
         orderBumpIncluded: Boolean(funnel.orderBump.enabled && orderBumpIncluded),
         orderBumpText: funnel.orderBump.text,
         orderBumpPrice:
@@ -254,13 +263,13 @@ export function OrderForm({
       id={`order-form-${instanceId}`}
       onSubmit={handleSubmit}
       className="rounded-2xl border-2 bg-white p-4 sm:p-5 shadow-lg shadow-slate-200/70"
-      style={{ borderColor: `${funnel.primaryColor}33` }}
+      style={{ borderColor: `${primaryColor}33` }}
     >
       <div className="mb-4 flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
         <div className="flex items-center gap-2">
           <div
             className="flex h-8 w-8 items-center justify-center rounded-lg text-white"
-            style={{ backgroundColor: funnel.primaryColor }}
+            style={{ backgroundColor: primaryColor }}
           >
             <ShoppingBag className="h-4 w-4" />
           </div>
@@ -269,7 +278,7 @@ export function OrderForm({
               استمارة الطلب السريع
             </h2>
             <p className="text-[11px] font-semibold text-slate-500">
-              أدخل معلوماتك الدقيقة للتوصيل السريع عبر النورس
+              أدخل معلوماتك الدقيقة للتوصيل المجاني السريع لباب منزلك
             </p>
           </div>
         </div>
@@ -347,7 +356,7 @@ export function OrderForm({
               onChange={(e) => handleCityChange(e.target.value)}
               className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-3 pr-10 pl-3 text-sm font-semibold text-slate-900 outline-none transition focus:border-slate-900 focus:bg-white"
             >
-              <option value="">اختر المدينة من قائمة النورس…</option>
+              <option value="">اختر المدينة…</option>
               {NAWRIS_CITIES.map((c) => (
                 <option key={c.name} value={c.name}>
                   {c.name}
@@ -361,7 +370,7 @@ export function OrderForm({
         {availableAreas.length > 0 && (
           <div>
             <label className="mb-1 block text-xs font-bold text-slate-700">
-              المنطقة (Commune / إجباري للنورس) <span className="text-rose-500">*</span>
+              المنطقة <span className="text-rose-500">*</span>
             </label>
             <div className="relative">
               <Navigation className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -400,23 +409,64 @@ export function OrderForm({
           </div>
         </div>
 
-        {/* Optional Note */}
-        <div>
-          <label className="mb-1 block text-xs font-bold text-slate-700">
-            ملاحظات للمندوب (اختياري)
-          </label>
-          <div className="relative">
-            <FileText className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <input
-              type="text"
-              value={note}
-              onFocus={trackCheckoutOnce}
-              onChange={(e) => setNote(e.target.value)}
-              placeholder="مثال: الاتصال قبل الوصول بنصف ساعة"
-              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-2.5 pr-10 pl-3 text-xs font-semibold text-slate-900 outline-none transition focus:border-slate-900 focus:bg-white"
-            />
+        {/* Bundle Selector + Quantity */}
+        {showBundles && (
+          <div>
+            <label className="mb-1.5 flex items-center gap-1.5 text-xs font-extrabold text-slate-800">
+              <Sparkles className="h-3.5 w-3.5" style={{ color: secondaryColor }} />
+              <span>اختر الباقة المناسبة (توصيل مجاني):</span>
+            </label>
+            <div className="grid grid-cols-3 gap-2">
+              {[
+                { qty: 1, label: '1 حبة', price: price1, tag: '' },
+                { qty: 3, label: '3 حبات', price: price3, tag: 'الأكثر طلباً' },
+                { qty: 4, label: '4 حبات', price: price4, tag: 'أفضل توفير' },
+              ].map((b) => {
+                const selected = quantity === b.qty;
+                const regular = price1 * b.qty;
+                const savings = b.qty > 1 && regular > b.price ? regular - b.price : 0;
+                return (
+                  <button
+                    key={b.qty}
+                    type="button"
+                    onClick={() => {
+                      setQuantity(b.qty);
+                      emitDraft({ quantity: b.qty });
+                    }}
+                    className={`relative rounded-xl border-2 p-2.5 text-center transition ${
+                      selected
+                        ? 'shadow-sm bg-amber-50/60'
+                        : 'border-slate-200 bg-white hover:border-slate-300'
+                    }`}
+                    style={
+                      selected
+                        ? { borderColor: primaryColor, backgroundColor: `${primaryColor}10` }
+                        : undefined
+                    }
+                  >
+                    {b.tag && (
+                      <span
+                        className="absolute -top-2.5 inset-x-2 rounded-full px-1.5 py-0.5 text-[9px] font-black text-white shadow-xs"
+                        style={{ backgroundColor: secondaryColor }}
+                      >
+                        {b.tag}
+                      </span>
+                    )}
+                    <div className="text-xs font-black text-slate-900 mt-0.5">{b.label}</div>
+                    <div className="text-sm font-black mt-0.5" style={{ color: primaryColor }}>
+                      {formatPrice(b.price, funnel.currency)}
+                    </div>
+                    {savings > 0 && (
+                      <div className="text-[10px] font-extrabold text-emerald-700">
+                        وفّر {formatPrice(savings, funnel.currency)}
+                      </div>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
           </div>
-        </div>
+        )}
 
         {quantite.enabled && (
           <div>
@@ -455,7 +505,7 @@ export function OrderForm({
               </div>
 
               <div className="flex items-center gap-1.5">
-                {[1, 2, 3].map((q) => (
+                {[1, 3, 4].map((q) => (
                   <button
                     key={q}
                     type="button"
@@ -468,7 +518,7 @@ export function OrderForm({
                         ? 'text-white shadow-xs'
                         : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'
                     }`}
-                    style={quantity === q ? { backgroundColor: funnel.primaryColor } : undefined}
+                    style={quantity === q ? { backgroundColor: primaryColor } : undefined}
                   >
                     {q}
                   </button>
@@ -561,7 +611,7 @@ export function OrderForm({
 
         <div className="border-t border-slate-200 pt-2 flex items-center justify-between text-sm font-black text-slate-900">
           <span>المجموع الإجمالي</span>
-          <span className="text-base" style={{ color: funnel.primaryColor }}>
+          <span className="text-base" style={{ color: primaryColor }}>
             {formatPrice(total, funnel.currency)}
           </span>
         </div>
@@ -580,7 +630,7 @@ export function OrderForm({
         type="submit"
         disabled={submitting}
         className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl py-3.5 px-5 text-base font-black text-white shadow-lg transition hover:opacity-95 active:scale-[0.99] disabled:opacity-60"
-        style={{ backgroundColor: funnel.primaryColor }}
+        style={{ backgroundColor: primaryColor }}
       >
         {submitting ? (
           <>

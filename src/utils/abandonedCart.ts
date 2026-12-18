@@ -71,7 +71,6 @@ function dispatchAbandonedToErp(
     wilayaCode: cityObj?.wilayaCode || '',
     commune: '',
     clientCode: resolveNawrisClientCode(funnel),
-    note: '',
     nawrisSku: resolveNawrisSku(funnel),
     nawrisReady: false,
     funnelName: funnel.name || funnel.productName,

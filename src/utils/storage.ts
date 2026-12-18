@@ -134,14 +134,19 @@ export function saveFunnel(funnel: Funnel): Funnel {
         slug: updated.slug,
         photos: updated.productPhotos.length ? [...updated.productPhotos] : prev.photos,
         videoUrl: updated.videoUrl,
+        mediaMode: updated.mediaMode || prev.mediaMode,
         price: nextPrice,
         oldPrice: Number(updated.oldPrice) || 0,
+        bundles: updated.bundles || prev.bundles,
         currency: updated.currency || prev.currency,
         nawrisSku: (updated.nawrisSku ?? prev.nawrisSku).trim(),
         productCost: nextCost,
         deliveryCost: nextDelivery,
         stock: updated.stock != null ? Number(updated.stock) : prev.stock,
         profit: nextPrice - nextCost - nextDelivery,
+        primaryColor: updated.primaryColor || prev.primaryColor,
+        secondaryColor: updated.secondaryColor || prev.secondaryColor,
+        backgroundColor: updated.backgroundColor || prev.backgroundColor,
         funnelId: updated.id,
         funnelSlug: updated.slug,
         updatedAt: now,
@@ -190,7 +195,7 @@ export function saveProductAndSyncFunnel(input: Product): { product: Product; fu
     candidateSlug = `${baseSlug}-${suffix++}`;
   }
 
-  const price = Number(input.price) || 0;
+  const price = Number(input.bundles?.price1 ?? input.price) || 0;
   const oldPrice = Number(input.oldPrice) || 0;
   const productCost = Number(input.productCost) || 0;
   const deliveryCost = Number(input.deliveryCost) || 0;
@@ -211,9 +216,14 @@ export function saveProductAndSyncFunnel(input: Product): { product: Product; fu
       productName: input.name,
       productPhotos: [...input.photos],
       videoUrl: input.videoUrl,
+      mediaMode: input.mediaMode || existingFunnel.mediaMode,
       price,
       oldPrice,
+      bundles: input.bundles || existingFunnel.bundles,
       currency: input.currency || 'درهم',
+      primaryColor: input.primaryColor || existingFunnel.primaryColor,
+      secondaryColor: input.secondaryColor || existingFunnel.secondaryColor,
+      backgroundColor: input.backgroundColor || existingFunnel.backgroundColor,
       nawrisSku,
       productId: input.id,
       productCost,
@@ -249,6 +259,11 @@ export function saveProductAndSyncFunnel(input: Product): { product: Product; fu
     slug: candidateSlug,
     price,
     oldPrice,
+    bundles: input.bundles || syncedFunnel.bundles,
+    mediaMode: input.mediaMode || syncedFunnel.mediaMode,
+    primaryColor: input.primaryColor || syncedFunnel.primaryColor,
+    secondaryColor: input.secondaryColor || syncedFunnel.secondaryColor,
+    backgroundColor: input.backgroundColor || syncedFunnel.backgroundColor,
     productCost,
     deliveryCost,
     stock,

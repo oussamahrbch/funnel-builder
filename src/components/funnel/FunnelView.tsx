@@ -1,22 +1,38 @@
-import { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Award,
   CheckCircle2,
   ChevronDown,
   MessageCircle,
   ShieldCheck,
+  ShoppingCart,
   Sparkles,
   Star,
   Truck,
   Zap,
 } from 'lucide-react';
-import type { Funnel, Order, PartialOrderDraft } from '../../types/funnel';
-import { FALLBACK_PRODUCT_SVG } from '../../data/demoFunnels';
+import { useCart } from '../../context/CartContext';
+import {
+  DEFAULT_BACKGROUND_COLOR,
+  DEFAULT_PRIMARY_COLOR,
+  DEFAULT_SECONDARY_COLOR,
+  DEFAULT_SECTION_ORDER,
+  FALLBACK_PRODUCT_SVG,
+} from '../../data/demoFunnels';
+import type {
+  Funnel,
+  FunnelSectionId,
+  Order,
+  PartialOrderDraft,
+} from '../../types/funnel';
 import {
   buildWhatsAppUrl,
   calcDiscountPercent,
   formatPrice,
+  getPublicFunnelPath,
 } from '../../utils/format';
+import { getFunnels } from '../../utils/storage';
 import { HeroVideo } from './HeroVideo';
 import { OrderForm } from './OrderForm';
 import { ThankYouView } from './ThankYouView';
@@ -46,6 +62,25 @@ function renderBenefitIcon(icon: string, color: string) {
   }
 }
 
+function normalizeSectionOrder(order?: FunnelSectionId[]): FunnelSectionId[] {
+  const base = Array.isArray(order) && order.length > 0 ? order : DEFAULT_SECTION_ORDER;
+  const seen = new Set<FunnelSectionId>();
+  const result: FunnelSectionId[] = [];
+  for (const id of base) {
+    if (DEFAULT_SECTION_ORDER.includes(id) && !seen.has(id)) {
+      seen.add(id);
+      result.push(id);
+    }
+  }
+  for (const id of DEFAULT_SECTION_ORDER) {
+    if (!seen.has(id)) {
+      seen.add(id);
+      result.push(id);
+    }
+  }
+  return result;
+}
+
 export function FunnelView({
   funnel,
   sessionId,
@@ -54,24 +89,48 @@ export function FunnelView({
   onDraftChange,
   previewMode = false,
 }: FunnelViewProps) {
+  const { itemsCount, addToCart, setCartOpen } = useCart();
   const [submittedOrder, setSubmittedOrder] = useState<Order | null>(initialOrder);
-  const [activePhotoIdx, setActivePhotoIdx] = useState(0);
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
+
+  useEffect(() => {
+    setSubmittedOrder(initialOrder);
+  }, [funnel.id, initialOrder]);
+
+  const primaryColor = funnel.primaryColor || DEFAULT_PRIMARY_COLOR;
+  const secondaryColor = funnel.secondaryColor || DEFAULT_SECONDARY_COLOR;
+  const backgroundColor = funnel.backgroundColor || DEFAULT_BACKGROUND_COLOR;
+
+  const displayPrice = Number(funnel.bundles?.price1 ?? funnel.price) || 0;
+  const discountPercent = calcDiscountPercent(displayPrice, funnel.oldPrice);
+  const benefits = funnel.benefits.slice(0, 3);
+  const reviews = funnel.reviews.slice(0, 6);
+  const faqs = funnel.faqs.slice(0, 4);
+  const sectionOrder = useMemo(
+    () => normalizeSectionOrder(funnel.sectionOrder),
+    [funnel.sectionOrder]
+  );
+
+  const relatedFunnels = useMemo(() => {
+    return getFunnels()
+      .filter((f) => f.status === 'active' && f.id !== funnel.id)
+      .slice(0, 6);
+  }, [funnel.id]);
 
   if (submittedOrder) {
     return (
       <ThankYouView
-        funnel={funnel}
+        funnel={{
+          ...funnel,
+          primaryColor,
+          secondaryColor,
+        }}
         order={submittedOrder}
         onBackToFunnel={() => setSubmittedOrder(null)}
       />
     );
   }
 
-  const discountPercent = calcDiscountPercent(funnel.price, funnel.oldPrice);
-  const benefits = funnel.benefits.slice(0, 3);
-  const reviews = funnel.reviews.slice(0, 6);
-  const faqs = funnel.faqs.slice(0, 4);
   const whatsappDirectUrl = buildWhatsAppUrl(
     funnel.whatsappNumber,
     `مرحباً، لدي استفسار بخصوص ${funnel.productName}`
@@ -92,314 +151,445 @@ export function FunnelView({
     }
   };
 
-  return (
-    <div
-      dir="rtl"
-      className="min-h-screen bg-slate-100 pb-20 sm:pb-8"
-      style={
-        {
-          '--funnel-primary': funnel.primaryColor,
-          '--funnel-secondary': funnel.secondaryColor,
-        } as React.CSSProperties
-      }
+  const renderFinalBottomForm = () => (
+    <section
+      className="border-t border-slate-200 px-4 py-7"
+      style={{ backgroundColor: `${primaryColor}0a` }}
     >
-      <div className="mx-auto max-w-lg bg-white shadow-2xl shadow-slate-300/60 min-h-screen">
-        {/* 1. HERO VIDEO ON TOP */}
-        <HeroVideo
-          videoUrl={funnel.videoUrl}
-          productPhotos={funnel.productPhotos}
-          productName={funnel.productName}
-          discountPercent={discountPercent}
-          primaryColor={funnel.primaryColor}
-        />
+      <div className="mb-4 text-center">
+        <span
+          className="inline-block rounded-full px-3 py-1 text-xs font-extrabold text-white"
+          style={{ backgroundColor: secondaryColor }}
+        >
+          الكمية محدودة • اطلب الآن
+        </span>
+        <h2 className="mt-2 text-xl font-black text-slate-900">
+          احجز طلبك الآن قبل انتهاء العرض
+        </h2>
+      </div>
 
-        {/* 2. HEADLINE + PRICE + OLD PRICE */}
-        <section className="px-4 pt-5 pb-3">
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-[11px] font-extrabold text-slate-700">
-            <Sparkles className="h-3.5 w-3.5" style={{ color: funnel.primaryColor }} />
-            <span>{funnel.productName || 'اسم المنتج'}</span>
-          </div>
+      <OrderForm
+        funnel={{
+          ...funnel,
+          primaryColor,
+          secondaryColor,
+        }}
+        instanceId="bottom"
+        sessionId={sessionId}
+        onOrderSubmitted={handleOrder}
+        onDraftChange={onDraftChange}
+        previewMode={previewMode}
+      />
+    </section>
+  );
 
-          <h1 className="mt-2.5 text-2xl sm:text-[26px] font-black leading-snug text-slate-900">
-            {funnel.headline}
-          </h1>
+  const renderHeadlineAndPrice = () => (
+    <section className="px-4 pt-5 pb-4" key="headline-price">
+      <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 border border-amber-200 px-3 py-1 text-xs font-extrabold text-amber-800 mb-3">
+        <Sparkles className="h-3.5 w-3.5" style={{ color: secondaryColor }} />
+        <span>عرض خاص لفترة محدودة</span>
+      </div>
 
-          {funnel.subheadline && (
-            <p className="mt-1.5 text-sm font-medium text-slate-600 leading-relaxed">
-              {funnel.subheadline}
-            </p>
+      <h1 className="text-2xl sm:text-3xl font-black text-slate-900 leading-tight">
+        {funnel.headline || funnel.productName}
+      </h1>
+
+      {funnel.subheadline && (
+        <p className="mt-2 text-sm sm:text-base font-medium text-slate-600 leading-relaxed">
+          {funnel.subheadline}
+        </p>
+      )}
+
+      {/* Price + Old Price row */}
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-slate-50 border border-slate-200/80 px-4 py-3">
+        <div className="flex items-baseline gap-3">
+          <span
+            className="text-3xl font-black tracking-tight"
+            style={{ color: primaryColor }}
+          >
+            {formatPrice(displayPrice, funnel.currency)}
+          </span>
+          {funnel.oldPrice > displayPrice && (
+            <span className="text-lg font-bold text-slate-400 line-through">
+              {formatPrice(funnel.oldPrice, funnel.currency)}
+            </span>
           )}
+        </div>
 
-          {/* Price + Old Price row */}
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-slate-50 border border-slate-200/80 px-4 py-3">
-            <div className="flex items-baseline gap-2.5">
+        {discountPercent > 0 && (
+          <span
+            className="rounded-xl px-3 py-1 text-xs font-extrabold text-white"
+            style={{ backgroundColor: secondaryColor }}
+          >
+            وفّر {formatPrice(funnel.oldPrice - displayPrice, funnel.currency)}
+          </span>
+        )}
+      </div>
+
+      {/* Prominent Free Delivery + COD Badges */}
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <div className="flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-3 py-2.5 text-sm font-black text-white shadow-sm">
+          <Truck className="h-4 w-4 shrink-0" />
+          <span>التوصيل مجاني</span>
+        </div>
+        <div className="flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-3 py-2.5 text-sm font-black text-white shadow-sm">
+          <ShieldCheck className="h-4 w-4 shrink-0 text-amber-400" />
+          <span>الدفع عند الاستلام</span>
+        </div>
+      </div>
+
+      {funnel.deliveryText && (
+        <div className="mt-2.5 flex items-center gap-2 rounded-xl bg-emerald-50 border border-emerald-200/80 px-3 py-2 text-xs font-bold text-emerald-800">
+          <Truck className="h-4 w-4 shrink-0 text-emerald-600" />
+          <span>{funnel.deliveryText}</span>
+        </div>
+      )}
+    </section>
+  );
+
+  const isFormFirst = sectionOrder[0] === 'form';
+  const isMediaFirst = sectionOrder[0] === 'media';
+
+  const renderSection = (sectionId: FunnelSectionId, idx: number) => {
+    switch (sectionId) {
+      case 'media':
+        return (
+          <div key="media" data-section="media">
+            <HeroVideo
+              videoUrl={funnel.videoUrl}
+              productPhotos={funnel.productPhotos}
+              productName={funnel.productName}
+              discountPercent={discountPercent}
+              primaryColor={primaryColor}
+              mediaMode={funnel.mediaMode}
+            />
+            {isMediaFirst && renderHeadlineAndPrice()}
+          </div>
+        );
+
+      case 'form':
+        return (
+          <div key="form" data-section="form">
+            {isFormFirst && renderHeadlineAndPrice()}
+            <section className="px-4 pb-6 pt-2">
+              <OrderForm
+                funnel={{
+                  ...funnel,
+                  primaryColor,
+                  secondaryColor,
+                }}
+                instanceId="top"
+                sessionId={sessionId}
+                onOrderSubmitted={handleOrder}
+                onDraftChange={onDraftChange}
+                previewMode={previewMode}
+              />
+            </section>
+          </div>
+        );
+
+      case 'benefits':
+        return (
+          <section
+            key="benefits"
+            data-section="benefits"
+            className="border-t border-slate-100 px-4 py-7"
+          >
+            {idx === 0 && !isFormFirst && !isMediaFirst && renderHeadlineAndPrice()}
+            <div className="text-center mb-5">
               <span
-                className="text-3xl font-black tracking-tight"
-                style={{ color: funnel.primaryColor }}
+                className="inline-block rounded-full px-3 py-1 text-[11px] font-extrabold"
+                style={{
+                  backgroundColor: `${primaryColor}15`,
+                  color: primaryColor,
+                }}
               >
-                {formatPrice(funnel.price, funnel.currency)}
+                لماذا يفضله الجميع؟
               </span>
-              {funnel.oldPrice > funnel.price && (
-                <span className="text-base font-bold text-slate-400 line-through">
-                  {formatPrice(funnel.oldPrice, funnel.currency)}
-                </span>
+              <h2 className="mt-2 text-xl font-black text-slate-900">
+                أهم مميزات {funnel.productName}
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3.5">
+              {benefits.map((benefit, bIdx) => (
+                <div
+                  key={benefit.id || bIdx}
+                  className="flex items-start gap-3.5 rounded-2xl border border-slate-200/80 bg-slate-50/50 p-4 transition hover:bg-white hover:shadow-md"
+                >
+                  <div
+                    className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl"
+                    style={{ backgroundColor: `${primaryColor}15` }}
+                  >
+                    {renderBenefitIcon(benefit.icon, primaryColor)}
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-extrabold text-slate-900">{benefit.title}</h3>
+                    <p className="mt-1 text-xs font-medium text-slate-600 leading-relaxed">
+                      {benefit.description}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        );
+
+      case 'reviews':
+        return (
+          <section
+            key="reviews"
+            data-section="reviews"
+            className="border-t border-slate-100 bg-slate-50/70 px-4 py-7"
+          >
+            {idx === 0 && !isFormFirst && !isMediaFirst && renderHeadlineAndPrice()}
+            <div className="text-center mb-5">
+              <div className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-3 py-1 text-xs font-extrabold text-amber-800">
+                <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-500" />
+                <span>تقييم 4.9 / 5 من عملائنا</span>
+              </div>
+              <h2 className="mt-2 text-xl font-black text-slate-900">
+                آراء وتجارب العملاء
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {reviews.map((review, rIdx) => (
+                <div
+                  key={review.id || rIdx}
+                  className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs flex flex-col justify-between"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-0.5">
+                        {Array.from({ length: 5 }).map((_, starIdx) => (
+                          <Star
+                            key={starIdx}
+                            className={`h-3.5 w-3.5 ${
+                              starIdx < review.rating
+                                ? 'fill-amber-400 text-amber-400'
+                                : 'text-slate-200'
+                            }`}
+                          />
+                        ))}
+                      </div>
+                      {review.verified && (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700">
+                          <CheckCircle2 className="h-3 w-3" />
+                          شراء مؤكد
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-2.5 text-xs font-medium text-slate-700 leading-relaxed">
+                      "{review.comment}"
+                    </p>
+                  </div>
+
+                  <div className="mt-3 border-t border-slate-100 pt-2 flex items-center justify-between text-[11px] font-bold text-slate-500">
+                    <span className="text-slate-900">{review.name}</span>
+                    <span>{review.city}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        );
+
+      case 'faq':
+        return (
+          <section
+            key="faq"
+            data-section="faq"
+            className="border-t border-slate-100 px-4 py-7"
+          >
+            {idx === 0 && !isFormFirst && !isMediaFirst && renderHeadlineAndPrice()}
+            <div className="text-center mb-5">
+              <h2 className="text-xl font-black text-slate-900">الأسئلة الشائعة</h2>
+              <p className="mt-1 text-xs font-semibold text-slate-500">
+                كل ما تحتاج معرفته قبل تأكيد طلبك
+              </p>
+            </div>
+
+            <div className="space-y-2.5">
+              {faqs.map((faq, fIdx) => {
+                const isOpen = openFaqIdx === fIdx;
+                return (
+                  <div
+                    key={faq.id || fIdx}
+                    className="overflow-hidden rounded-2xl border border-slate-200 bg-white"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setOpenFaqIdx(isOpen ? null : fIdx)}
+                      className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-right text-sm font-extrabold text-slate-900 hover:bg-slate-50"
+                    >
+                      <span>{faq.question}</span>
+                      <ChevronDown
+                        className={`h-4 w-4 shrink-0 text-slate-500 transition-transform ${
+                          isOpen ? 'rotate-180' : ''
+                        }`}
+                      />
+                    </button>
+                    {isOpen && (
+                      <div className="border-t border-slate-100 bg-slate-50/70 px-4 py-3 text-xs font-medium text-slate-600 leading-relaxed">
+                        {faq.answer}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        );
+
+      case 'related':
+        if (relatedFunnels.length === 0) return null;
+        return (
+          <section
+            key="related"
+            data-section="related"
+            className="border-t border-slate-200 bg-slate-50/80 px-4 py-7"
+          >
+            <div className="mb-4 flex items-center justify-between gap-2">
+              <div>
+                <h2 className="text-lg font-black text-slate-900">منتجات أخرى قد تعجبك</h2>
+                <p className="text-[11px] font-bold text-slate-500">
+                  توصيل مجاني لجميع المنتجات • اطلب أكثر من منتج في سلة واحدة
+                </p>
+              </div>
+              {itemsCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setCartOpen(true)}
+                  className="inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-black text-white shadow-sm"
+                  style={{ backgroundColor: primaryColor }}
+                >
+                  <ShoppingCart className="h-3.5 w-3.5" />
+                  <span>السلة ({itemsCount})</span>
+                </button>
               )}
             </div>
 
-            {discountPercent > 0 && (
-              <span
-                className="rounded-xl px-3 py-1 text-xs font-extrabold text-white"
-                style={{ backgroundColor: funnel.secondaryColor }}
-              >
-                وفر {discountPercent}%
-              </span>
-            )}
-          </div>
-
-          {/* Prominent Free Delivery + COD Badges */}
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            <div className="flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-3 py-2.5 text-sm font-black text-white shadow-sm">
-              <Truck className="h-4 w-4 shrink-0" />
-              <span>التوصيل مجاني</span>
-            </div>
-            <div className="flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-3 py-2.5 text-sm font-black text-white shadow-sm">
-              <ShieldCheck className="h-4 w-4 shrink-0 text-amber-400" />
-              <span>الدفع عند الاستلام</span>
-            </div>
-          </div>
-
-          {funnel.deliveryText && (
-            <div className="mt-2.5 flex items-center gap-2 rounded-xl bg-emerald-50/80 border border-emerald-200/80 px-3.5 py-2 text-xs font-bold text-emerald-800">
-              <Truck className="h-4 w-4 shrink-0" />
-              <span>{funnel.deliveryText}</span>
-            </div>
-          )}
-        </section>
-
-        {/* 3. ORDER FORM DIRECTLY UNDER VIDEO + HEADLINE/PRICE (NO SECTION BETWEEN) */}
-        <section className="px-4 pb-6">
-          <OrderForm
-            funnel={funnel}
-            instanceId="top"
-            sessionId={sessionId}
-            onOrderSubmitted={handleOrder}
-            onDraftChange={onDraftChange}
-            previewMode={previewMode}
-          />
-        </section>
-
-        {/* PRODUCT PHOTOS GALLERY (if provided) */}
-        {funnel.productPhotos.length > 0 && (
-          <section className="border-t border-slate-100 bg-slate-50/60 px-4 py-6">
-            <h2 className="mb-3 text-center text-lg font-black text-slate-900">
-              صور حقيقية للمنتج
-            </h2>
-            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-              <img
-                src={funnel.productPhotos[activePhotoIdx] || funnel.productPhotos[0]}
-                alt={funnel.productName}
-                onError={(e) => {
-                  e.currentTarget.src = FALLBACK_PRODUCT_SVG;
-                }}
-                className="h-72 w-full object-cover"
-              />
-            </div>
-            {funnel.productPhotos.length > 1 && (
-              <div className="mt-3 flex items-center justify-center gap-2">
-                {funnel.productPhotos.map((photo, idx) => (
-                  <button
-                    key={`${photo}-${idx}`}
-                    type="button"
-                    onClick={() => setActivePhotoIdx(idx)}
-                    className={`h-14 w-14 overflow-hidden rounded-xl border-2 transition ${
-                      activePhotoIdx === idx
-                        ? 'scale-105 shadow-md'
-                        : 'border-slate-200 opacity-70 hover:opacity-100'
-                    }`}
-                    style={
-                      activePhotoIdx === idx ? { borderColor: funnel.primaryColor } : undefined
-                    }
+            <div className="grid grid-cols-2 gap-3">
+              {relatedFunnels.map((item) => {
+                const img = item.productPhotos[0] || FALLBACK_PRODUCT_SVG;
+                const itemPrice = Number(item.bundles?.price1 ?? item.price) || 0;
+                const itemColor = item.primaryColor || DEFAULT_PRIMARY_COLOR;
+                return (
+                  <div
+                    key={item.id}
+                    className="flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs transition hover:shadow-md"
                   >
-                    <img
-                      src={photo}
-                      alt={`${funnel.productName} ${idx + 1}`}
-                      onError={(e) => {
-                        e.currentTarget.src = FALLBACK_PRODUCT_SVG;
-                      }}
-                      className="h-full w-full object-cover"
-                    />
-                  </button>
-                ))}
-              </div>
-            )}
-          </section>
-        )}
-
-        {/* 4. BENEFITS: 3 CARDS */}
-        <section className="border-t border-slate-100 px-4 py-7">
-          <div className="text-center mb-5">
-            <span
-              className="inline-block rounded-full px-3 py-1 text-[11px] font-extrabold"
-              style={{
-                backgroundColor: `${funnel.primaryColor}15`,
-                color: funnel.primaryColor,
-              }}
-            >
-              لماذا يفضله الجميع؟
-            </span>
-            <h2 className="mt-2 text-xl font-black text-slate-900">
-              أهم مميزات {funnel.productName}
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-1 gap-3.5">
-            {benefits.map((benefit, idx) => (
-              <div
-                key={benefit.id || idx}
-                className="flex items-start gap-3.5 rounded-2xl border border-slate-200/80 bg-slate-50/50 p-4 transition hover:bg-white hover:shadow-md"
-              >
-                <div
-                  className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl"
-                  style={{ backgroundColor: `${funnel.primaryColor}15` }}
-                >
-                  {renderBenefitIcon(benefit.icon, funnel.primaryColor)}
-                </div>
-                <div>
-                  <h3 className="text-sm font-extrabold text-slate-900">{benefit.title}</h3>
-                  <p className="mt-1 text-xs font-medium text-slate-600 leading-relaxed">
-                    {benefit.description}
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* 5. REVIEWS: 6 REVIEWS */}
-        <section className="border-t border-slate-100 bg-slate-50/70 px-4 py-7">
-          <div className="text-center mb-5">
-            <div className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-3 py-1 text-xs font-extrabold text-amber-800">
-              <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-500" />
-              <span>تقييم 4.9 / 5 من عملائنا</span>
-            </div>
-            <h2 className="mt-2 text-xl font-black text-slate-900">
-              آراء وتجارب العملاء
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {reviews.map((review, idx) => (
-              <div
-                key={review.id || idx}
-                className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs flex flex-col justify-between"
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-0.5">
-                      {Array.from({ length: 5 }).map((_, starIdx) => (
-                        <Star
-                          key={starIdx}
-                          className={`h-3.5 w-3.5 ${
-                            starIdx < review.rating
-                              ? 'fill-amber-400 text-amber-400'
-                              : 'text-slate-200'
-                          }`}
+                    <Link
+                      to={getPublicFunnelPath(item.slug)}
+                      className="block group"
+                    >
+                      <div className="relative h-36 w-full bg-slate-100 overflow-hidden">
+                        <img
+                          src={img}
+                          alt={item.productName}
+                          onError={(e) => {
+                            e.currentTarget.src = FALLBACK_PRODUCT_SVG;
+                          }}
+                          className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
                         />
-                      ))}
+                        <span className="absolute bottom-2 right-2 rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-black text-white shadow-xs">
+                          توصيل مجاني
+                        </span>
+                      </div>
+                      <div className="p-3 pb-1.5">
+                        <h3 className="line-clamp-2 text-xs font-black text-slate-900 leading-snug">
+                          {item.productName}
+                        </h3>
+                        <div className="mt-1.5 flex items-baseline gap-1.5">
+                          <span className="text-sm font-black" style={{ color: itemColor }}>
+                            {formatPrice(itemPrice, item.currency)}
+                          </span>
+                          {item.oldPrice > itemPrice && (
+                            <span className="text-[11px] font-bold text-slate-400 line-through">
+                              {formatPrice(item.oldPrice, item.currency)}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </Link>
+
+                    <div className="p-3 pt-2">
+                      <button
+                        type="button"
+                        onClick={() => addToCart(item, 1, false)}
+                        className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 py-2 px-2.5 text-xs font-extrabold text-slate-900 transition hover:bg-amber-50 hover:border-amber-300"
+                      >
+                        <ShoppingCart className="h-3.5 w-3.5" style={{ color: itemColor }} />
+                        <span>أضف للسلة</span>
+                      </button>
                     </div>
-                    {review.verified && (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700">
-                        <CheckCircle2 className="h-3 w-3" />
-                        شراء مؤكد
-                      </span>
-                    )}
                   </div>
-                  <p className="mt-2.5 text-xs font-medium text-slate-700 leading-relaxed">
-                    "{review.comment}"
-                  </p>
-                </div>
+                );
+              })}
+            </div>
+          </section>
+        );
+    }
+  };
 
-                <div className="mt-3 border-t border-slate-100 pt-2 flex items-center justify-between text-[11px] font-bold text-slate-500">
-                  <span className="text-slate-900">{review.name}</span>
-                  <span>{review.city}</span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* 6. FAQ: 4 QUESTIONS */}
-        <section className="border-t border-slate-100 px-4 py-7">
-          <div className="text-center mb-5">
-            <h2 className="text-xl font-black text-slate-900">الأسئلة الشائعة</h2>
-            <p className="mt-1 text-xs font-semibold text-slate-500">
-              كل ما تحتاج معرفته قبل تأكيد طلبك
-            </p>
-          </div>
-
-          <div className="space-y-2.5">
-            {faqs.map((faq, idx) => {
-              const isOpen = openFaqIdx === idx;
-              return (
-                <div
-                  key={faq.id || idx}
-                  className="overflow-hidden rounded-2xl border border-slate-200 bg-white"
-                >
-                  <button
-                    type="button"
-                    onClick={() => setOpenFaqIdx(isOpen ? null : idx)}
-                    className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-right text-sm font-extrabold text-slate-900 hover:bg-slate-50"
-                  >
-                    <span>{faq.question}</span>
-                    <ChevronDown
-                      className={`h-4 w-4 shrink-0 text-slate-500 transition-transform ${
-                        isOpen ? 'rotate-180' : ''
-                      }`}
-                    />
-                  </button>
-                  {isOpen && (
-                    <div className="border-t border-slate-100 bg-slate-50/70 px-4 py-3 text-xs font-medium text-slate-600 leading-relaxed">
-                      {faq.answer}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* 7. FINAL FORM AT BOTTOM */}
-        <section
-          className="border-t border-slate-200 px-4 py-7"
-          style={{ backgroundColor: `${funnel.primaryColor}0a` }}
+  return (
+    <div
+      dir="rtl"
+      className="min-h-screen pb-24"
+      style={
+        {
+          backgroundColor,
+          '--funnel-primary': primaryColor,
+          '--funnel-secondary': secondaryColor,
+        } as React.CSSProperties
+      }
+    >
+      <div className="mx-auto max-w-lg bg-white shadow-sm sm:my-4 sm:rounded-3xl sm:overflow-hidden sm:border sm:border-amber-900/10">
+        {/* Compact Top Bar */}
+        <div
+          className="flex items-center justify-between gap-2 px-4 py-2.5 text-white text-xs font-extrabold"
+          style={{ backgroundColor: primaryColor }}
         >
-          <div className="mb-4 text-center">
-            <span
-              className="inline-block rounded-full px-3 py-1 text-xs font-extrabold text-white"
-              style={{ backgroundColor: funnel.secondaryColor }}
-            >
-              الكمية محدودة • اطلب الآن
+          <span className="truncate">{funnel.productName}</span>
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[11px]">
+              توصيل مجاني
             </span>
-            <h2 className="mt-2 text-xl font-black text-slate-900">
-              احجز طلبك الآن قبل انتهاء العرض
-            </h2>
+            {!previewMode && itemsCount > 0 && (
+              <button
+                type="button"
+                onClick={() => setCartOpen(true)}
+                className="inline-flex items-center gap-1 rounded-full bg-amber-400 px-2.5 py-0.5 text-[11px] font-black text-slate-950"
+              >
+                <ShoppingCart className="h-3 w-3" />
+                <span>{itemsCount}</span>
+              </button>
+            )}
           </div>
+        </div>
 
-          <OrderForm
-            funnel={funnel}
-            instanceId="bottom"
-            sessionId={sessionId}
-            onOrderSubmitted={handleOrder}
-            onDraftChange={onDraftChange}
-            previewMode={previewMode}
-          />
-        </section>
+        {/* Dynamic Sections Based on Builder Section Order */}
+        {sectionOrder.map((secId, idx) => (
+          <React.Fragment key={secId}>
+            {secId === 'related' &&
+              idx === sectionOrder.length - 1 &&
+              sectionOrder[idx - 1] !== 'form' &&
+              renderFinalBottomForm()}
+            {renderSection(secId, idx)}
+          </React.Fragment>
+        ))}
+
+        {/* If 'related' wasn't last and 'form' wasn't last, append Final Bottom Form here */}
+        {sectionOrder[sectionOrder.length - 1] !== 'related' &&
+          sectionOrder[sectionOrder.length - 1] !== 'form' &&
+          renderFinalBottomForm()}
 
         {/* Minimal Footer */}
         <footer className="border-t border-slate-200 bg-slate-900 px-4 py-5 text-center text-xs text-slate-300">
           <p className="font-bold text-white">{funnel.productName}</p>
           <p className="mt-1 text-slate-400">
-            الدفع عند الاستلام • توصيل سريع لجميع المدن
+            الدفع عند الاستلام • توصيل مجاني لجميع المدن
           </p>
           {whatsappDirectUrl && (
             <a
@@ -415,33 +605,54 @@ export function FunnelView({
         </footer>
       </div>
 
-      {/* Sticky Mobile Quick CTA */}
+      {/* Fixed Bottom Sticky Banner - ALWAYS visible on all funnel/product pages */}
       {!previewMode && (
-        <div className="fixed bottom-0 inset-x-0 z-30 border-t border-slate-200 bg-white/95 px-4 py-2.5 backdrop-blur-md sm:hidden">
+        <div
+          dir="rtl"
+          className="fixed bottom-0 inset-x-0 z-40 border-t-2 bg-white/95 px-4 py-2.5 shadow-[0_-6px_24px_rgba(0,0,0,0.09)] backdrop-blur-md"
+          style={{ borderColor: `${primaryColor}25` }}
+        >
           <div className="mx-auto flex max-w-lg items-center justify-between gap-3">
-            <div>
-              <div className="text-[11px] font-bold text-slate-500 truncate max-w-[140px]">
-                {funnel.productName}
+            {/* RIGHT side in RTL: Big 'اطلب الآن' button + optional Cart badge */}
+            <div className="flex flex-1 items-center gap-2">
+              <button
+                type="button"
+                onClick={scrollToTopForm}
+                className="flex-1 rounded-xl py-3 px-5 text-sm sm:text-base font-black text-white shadow-lg transition hover:opacity-95 active:scale-[0.99]"
+                style={{ backgroundColor: primaryColor }}
+              >
+                اطلب الآن
+              </button>
+              {itemsCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setCartOpen(true)}
+                  className="inline-flex h-11 items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-black text-slate-800 hover:bg-slate-100"
+                  aria-label="عرض السلة"
+                >
+                  <ShoppingCart className="h-4 w-4" style={{ color: primaryColor }} />
+                  <span>{itemsCount}</span>
+                </button>
+              )}
+            </div>
+
+            {/* LEFT side in RTL: 'التوصيل مجاني' + price */}
+            <div className="text-left shrink-0">
+              <div className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-0.5 text-[10px] font-black text-white">
+                <Truck className="h-3 w-3" />
+                <span>التوصيل مجاني</span>
               </div>
-              <div className="flex items-baseline gap-1.5">
-                <span className="text-base font-black" style={{ color: funnel.primaryColor }}>
-                  {formatPrice(funnel.price, funnel.currency)}
+              <div className="mt-0.5 flex items-baseline justify-end gap-1.5">
+                <span className="text-base sm:text-lg font-black" style={{ color: primaryColor }}>
+                  {formatPrice(displayPrice, funnel.currency)}
                 </span>
-                {funnel.oldPrice > funnel.price && (
+                {funnel.oldPrice > displayPrice && (
                   <span className="text-xs font-bold text-slate-400 line-through">
                     {formatPrice(funnel.oldPrice, funnel.currency)}
                   </span>
                 )}
               </div>
             </div>
-            <button
-              type="button"
-              onClick={scrollToTopForm}
-              className="flex-1 rounded-xl py-2.5 px-4 text-sm font-black text-white shadow-md"
-              style={{ backgroundColor: funnel.primaryColor }}
-            >
-              أطلب الآن
-            </button>
           </div>
         </div>
       )}
