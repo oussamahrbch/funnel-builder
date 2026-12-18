@@ -1,5 +1,5 @@
-import type { Funnel } from '../types/funnel';
-import { generateId } from '../utils/format';
+import type { Funnel, Product } from '../types/funnel';
+import { generateId, slugify } from '../utils/format';
 
 export const FALLBACK_PRODUCT_SVG =
   'data:image/svg+xml;utf8,' +
@@ -166,9 +166,63 @@ export const DEMO_FUNNEL: Funnel = {
   thankYouSubtitle: 'تم تسجيل طلبك بنجاح، وسيتواصل معك فريق التأكيد خلال ساعات قليلة لتحديد موعد التوصيل.',
   nawrisSku: 'ARGAN-SERUM-01',
   nawrisClientCode: 'AURALY-01',
+  productId: 'prod-argan-royal',
+  productCost: 65,
+  deliveryCost: 20,
+  stock: 48,
   createdAt: '2026-12-17T08:00:00.000Z',
   updatedAt: '2026-12-17T08:00:00.000Z',
 };
+
+export const DEMO_PRODUCT: Product = {
+  id: 'prod-argan-royal',
+  name: DEMO_FUNNEL.productName,
+  slug: DEMO_FUNNEL.slug,
+  photos: [...DEMO_FUNNEL.productPhotos],
+  videoUrl: DEMO_FUNNEL.videoUrl,
+  price: DEMO_FUNNEL.price,
+  oldPrice: DEMO_FUNNEL.oldPrice,
+  currency: DEMO_FUNNEL.currency,
+  nawrisSku: 'ARGAN-SERUM-01',
+  stock: 48,
+  productCost: 65,
+  deliveryCost: 20,
+  profit: DEMO_FUNNEL.price - 65 - 20,
+  funnelId: DEMO_FUNNEL.id,
+  funnelSlug: DEMO_FUNNEL.slug,
+  createdAt: '2026-12-17T08:00:00.000Z',
+  updatedAt: '2026-12-17T08:00:00.000Z',
+};
+
+export function createFunnelFromProduct(product: Product): Funnel {
+  const base = createBlankFunnel();
+  const cleanSlug = slugify(product.slug || product.name);
+  const now = new Date().toISOString();
+  return {
+    ...base,
+    id: product.funnelId || generateId('funnel'),
+    name: product.name,
+    slug: cleanSlug,
+    status: product.nawrisSku.trim() ? 'active' : 'draft',
+    productName: product.name,
+    headline: `${product.name} — عرض خاص لفترة محدودة`,
+    subheadline: 'جودة عالية مضمونة • توصيل مجاني لباب منزلك والدفع عند الاستلام',
+    productPhotos: [...product.photos],
+    videoUrl: product.videoUrl,
+    price: Number(product.price) || 0,
+    oldPrice: Number(product.oldPrice) || 0,
+    currency: product.currency || 'درهم',
+    nawrisSku: product.nawrisSku.trim(),
+    nawrisClientCode: 'AURALY-01',
+    productId: product.id,
+    productCost: Number(product.productCost) || 0,
+    deliveryCost: Number(product.deliveryCost) || 0,
+    stock: Number(product.stock) || 0,
+    deliveryText: 'التوصيل مجاني لجميع المدن خلال 24-48 ساعة • الدفع عند الاستلام',
+    createdAt: product.createdAt || now,
+    updatedAt: now,
+  };
+}
 
 export function createBlankFunnel(): Funnel {
   const now = new Date().toISOString();
@@ -320,6 +374,9 @@ export function createBlankFunnel(): Funnel {
     thankYouSubtitle: 'تم تسجيل طلبك بنجاح وسيتصل بك فريقنا قريباً لتأكيد الشحن.',
     nawrisSku: '',
     nawrisClientCode: 'AURALY-01',
+    productCost: 0,
+    deliveryCost: 20,
+    stock: 50,
     createdAt: now,
     updatedAt: now,
   };

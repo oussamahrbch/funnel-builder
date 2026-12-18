@@ -243,31 +243,42 @@ export function OrdersPage() {
       'Note',
       'Quantity',
       'Order Bump',
-      'Total',
+      'Customer Pays',
+      'Product Cost',
+      'Store Delivery Cost',
+      'Profit',
       'Currency',
       'Status',
       'Nawris Ready',
     ];
-    const rows = filteredOrders.map((o) => [
-      o.id,
-      o.createdAt,
-      o.funnelName,
-      o.productName,
-      o.customerName,
-      o.phone,
-      o.wilaya || o.city,
-      o.commune || '',
-      o.address || o.city,
-      o.nawrisSku || '',
-      o.clientCode || '',
-      o.note || '',
-      String(o.quantity),
-      o.orderBumpIncluded ? `Yes (+${o.orderBumpPrice})` : 'No',
-      String(o.total),
-      o.currency,
-      STATUS_LABELS[o.status].label,
-      o.nawrisReady ? 'Yes' : 'Needs Fix',
-    ]);
+    const rows = filteredOrders.map((o) => {
+      const pCost = Number(o.productCost) || 0;
+      const dCost = Number(o.deliveryCost) || 0;
+      const netProfit = o.profit != null ? Number(o.profit) : (Number(o.total) || 0) - pCost - dCost;
+      return [
+        o.id,
+        o.createdAt,
+        o.funnelName,
+        o.productName,
+        o.customerName,
+        o.phone,
+        o.wilaya || o.city,
+        o.commune || '',
+        o.address || o.city,
+        o.nawrisSku || '',
+        o.clientCode || '',
+        o.note || '',
+        String(o.quantity),
+        o.orderBumpIncluded ? `Yes (+${o.orderBumpPrice})` : 'No',
+        String(o.total),
+        String(pCost),
+        String(dCost),
+        String(netProfit),
+        o.currency,
+        STATUS_LABELS[o.status].label,
+        o.nawrisReady ? 'Yes' : 'Needs Fix',
+      ];
+    });
 
     const csvContent =
       '\uFEFF' +
@@ -405,6 +416,36 @@ export function OrdersPage() {
         </div>
       </div>
 
+      {/* ERP Financial Summary Strip */}
+      {activeTab === 'orders' && filteredOrders.length > 0 && (() => {
+        const cur = filteredOrders[0]?.currency || 'درهم';
+        const customerSum = filteredOrders.reduce((s, o) => s + (Number(o.total) || 0), 0);
+        const deliverySum = filteredOrders.reduce((s, o) => s + (Number(o.deliveryCost) || 0), 0);
+        const profitSum = filteredOrders.reduce((s, o) => {
+          const pCost = Number(o.productCost) || 0;
+          const dCost = Number(o.deliveryCost) || 0;
+          return s + (o.profit != null ? Number(o.profit) : (Number(o.total) || 0) - pCost - dCost);
+        }, 0);
+        return (
+          <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-xs">
+              <div className="text-[11px] font-bold text-slate-500">يدفع العميل (Customer pays)</div>
+              <div className="mt-1 text-xl font-black text-teal-800">{formatPrice(customerSum, cur)}</div>
+            </div>
+            <div className="rounded-2xl border border-amber-200 bg-amber-50/70 px-4 py-3 shadow-xs">
+              <div className="text-[11px] font-bold text-amber-800">توصيل على المتجر (Store pays delivery)</div>
+              <div className="mt-1 text-xl font-black text-amber-900">{formatPrice(deliverySum, cur)}</div>
+            </div>
+            <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 px-4 py-3 shadow-xs">
+              <div className="text-[11px] font-bold text-emerald-800">صافي الربح (Profit = Total - Cost - Delivery)</div>
+              <div className={`mt-1 text-xl font-black ${profitSum >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
+                {formatPrice(profitSum, cur)}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
       {/* ORDERS TAB */}
       {activeTab === 'orders' && (
         <>
@@ -428,7 +469,7 @@ export function OrdersPage() {
                       <th className="px-4 py-3.5">العميل</th>
                       <th className="px-4 py-3.5">الهاتف</th>
                       <th className="px-4 py-3.5">المدينة / العنوان</th>
-                      <th className="px-4 py-3.5">المجموع</th>
+                      <th className="px-4 py-3.5">العميل / التوصيل / الربح</th>
                       <th className="px-4 py-3.5">الحالة</th>
                       <th className="px-4 py-3.5">جاهزية النورس / ERP</th>
                       <th className="px-4 py-3.5 text-center">إجراء</th>
@@ -502,14 +543,36 @@ export function OrdersPage() {
                             )}
                           </td>
                           <td className="px-4 py-3.5">
-                            <div className="font-black text-teal-800">
-                              {formatPrice(order.total, order.currency)}
-                            </div>
-                            {order.orderBumpIncluded && (
-                              <span className="inline-block rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold text-amber-800">
-                                + Order Bump
-                              </span>
-                            )}
+                            {(() => {
+                              const pCost = Number(order.productCost) || 0;
+                              const dCost = Number(order.deliveryCost) || 0;
+                              const netProfit =
+                                order.profit != null
+                                  ? Number(order.profit)
+                                  : (Number(order.total) || 0) - pCost - dCost;
+                              return (
+                                <div className="space-y-0.5">
+                                  <div className="text-xs font-black text-teal-800">
+                                    يدفع العميل: {formatPrice(order.total, order.currency)}
+                                  </div>
+                                  <div className="text-[11px] font-bold text-amber-800">
+                                    توصيل المتجر: {formatPrice(dCost, order.currency)}
+                                  </div>
+                                  <div
+                                    className={`text-[11px] font-extrabold ${
+                                      netProfit >= 0 ? 'text-emerald-700' : 'text-rose-700'
+                                    }`}
+                                  >
+                                    الربح: {formatPrice(netProfit, order.currency)}
+                                  </div>
+                                  {order.orderBumpIncluded && (
+                                    <span className="inline-block rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold text-amber-800">
+                                      + Order Bump
+                                    </span>
+                                  )}
+                                </div>
+                              );
+                            })()}
                           </td>
                           <td className="px-4 py-3.5">
                             <select

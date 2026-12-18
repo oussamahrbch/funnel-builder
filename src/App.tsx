@@ -4,6 +4,7 @@ import { ToastProvider } from './components/Toast';
 import { BuilderPage } from './pages/BuilderPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { OrdersPage } from './pages/OrdersPage';
+import { ProductsPage } from './pages/ProductsPage';
 import { PublicFunnelPage } from './pages/PublicFunnelPage';
 import { StoreModePage } from './pages/StoreModePage';
 import { captureAttribution } from './utils/attribution';
@@ -20,6 +21,7 @@ export function App() {
       <BrowserRouter basename={import.meta.env.BASE_URL}>
         <Routes>
           <Route path="/" element={<DashboardPage />} />
+          <Route path="/products" element={<ProductsPage />} />
           <Route path="/builder" element={<BuilderPage />} />
           <Route path="/builder/:id" element={<BuilderPage />} />
           <Route path="/funnel/:slug" element={<PublicFunnelPage />} />

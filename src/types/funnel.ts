@@ -72,6 +72,30 @@ export interface Funnel {
   thankYouSubtitle: string;
   nawrisSku?: string;
   nawrisClientCode?: string;
+  productId?: string;
+  productCost?: number;
+  deliveryCost?: number;
+  stock?: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Product {
+  id: string;
+  name: string;
+  slug: string;
+  photos: string[];
+  videoUrl: string;
+  price: number;
+  oldPrice: number;
+  currency: string;
+  nawrisSku: string;
+  stock: number;
+  productCost: number;
+  deliveryCost: number;
+  profit: number;
+  funnelId: string;
+  funnelSlug: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -105,6 +129,9 @@ export interface Order {
   orderBumpText: string;
   orderBumpPrice: number;
   total: number;
+  productCost?: number;
+  deliveryCost?: number;
+  profit?: number;
   currency: string;
   status: OrderStatus;
   syncStatus: OrderSyncStatus;

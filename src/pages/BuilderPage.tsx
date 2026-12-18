@@ -155,6 +155,13 @@ export function BuilderPage() {
       return;
     }
 
+    // Block funnel publish if Nawris SKU is empty
+    if (funnel.status === 'active' && !(funnel.nawrisSku || '').trim()) {
+      setActiveTab('basic');
+      showToast('هذا المنتج غير مربوط بالنورس — أضف كود SKU النورس قبل النشر', 'error');
+      return;
+    }
+
     const finalSlug = slugify(funnel.slug || funnel.name || funnel.productName);
     if (isSlugTaken(finalSlug, funnel.id)) {
       setActiveTab('basic');
@@ -209,21 +216,21 @@ export function BuilderPage() {
       }
     >
       {/* Sub-header */}
-      {!resolveNawrisSku(funnel) && (
+      {!(funnel.nawrisSku || '').trim() && (
         <div
           role="alert"
-          className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs sm:text-sm font-extrabold text-amber-950 shadow-xs"
+          className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-300 bg-rose-50 px-4 py-3 text-xs sm:text-sm font-extrabold text-rose-950 shadow-xs"
         >
           <div className="flex items-center gap-2">
-            <AlertTriangle className="h-5 w-5 shrink-0 text-amber-600" />
-            <span>هذا المنتج غير مربوط بالنورس — أضف كود SKU النورس لتفادي رفض الطلبيات.</span>
+            <AlertTriangle className="h-5 w-5 shrink-0 text-rose-600" />
+            <span>هذا المنتج غير مربوط بالنورس — لن يتم نشر الفانيل حتى تضيف كود Nawris SKU.</span>
           </div>
           <button
             type="button"
-            onClick={() => setActiveTab('integrations')}
-            className="rounded-xl bg-amber-600 px-3 py-1.5 text-xs font-extrabold text-white hover:bg-amber-700"
+            onClick={() => setActiveTab('basic')}
+            className="rounded-xl bg-rose-600 px-3 py-1.5 text-xs font-extrabold text-white hover:bg-rose-700"
           >
-            ربط SKU الآن
+            أضف SKU الآن
           </button>
         </div>
       )}
@@ -250,9 +257,15 @@ export function BuilderPage() {
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() =>
-              updateField('status', funnel.status === 'active' ? 'draft' : 'active')
-            }
+            onClick={() => {
+              const nextStatus = funnel.status === 'active' ? 'draft' : 'active';
+              if (nextStatus === 'active' && !(funnel.nawrisSku || '').trim()) {
+                setActiveTab('basic');
+                showToast('هذا المنتج غير مربوط بالنورس', 'error');
+                return;
+              }
+              updateField('status', nextStatus);
+            }}
             className={`rounded-xl px-3.5 py-1.5 text-xs font-extrabold transition ${
               funnel.status === 'active'
                 ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
@@ -357,17 +370,36 @@ export function BuilderPage() {
                   </div>
                 </div>
 
-                <div>
-                  <label className="mb-1.5 block text-xs font-extrabold text-slate-700">
-                    اسم المنتج (Product Name) *
-                  </label>
-                  <input
-                    type="text"
-                    value={funnel.productName}
-                    onChange={(e) => updateField('productName', e.target.value)}
-                    placeholder="مثال: ساعة ذكية ألترا مقاومة للماء"
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold outline-none focus:border-teal-700 focus:bg-white"
-                  />
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1.5 block text-xs font-extrabold text-slate-700">
+                      اسم المنتج (Product Name) *
+                    </label>
+                    <input
+                      type="text"
+                      value={funnel.productName}
+                      onChange={(e) => updateField('productName', e.target.value)}
+                      placeholder="مثال: ساعة ذكية ألترا مقاومة للماء"
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold outline-none focus:border-teal-700 focus:bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1.5 block text-xs font-extrabold text-slate-700">
+                      كود النورس للمنتج (Nawris SKU) *
+                    </label>
+                    <input
+                      type="text"
+                      dir="ltr"
+                      value={funnel.nawrisSku || ''}
+                      onChange={(e) => updateField('nawrisSku', e.target.value)}
+                      placeholder="مثال: ARGAN-SERUM-01"
+                      className={`w-full rounded-xl border px-3.5 py-2.5 text-sm font-bold outline-none ${
+                        !(funnel.nawrisSku || '').trim()
+                          ? 'border-rose-300 bg-rose-50/70 focus:border-rose-600'
+                          : 'border-slate-200 bg-slate-50 focus:border-teal-700 focus:bg-white'
+                      }`}
+                    />
+                  </div>
                 </div>
 
                 <div>
@@ -549,6 +581,47 @@ export function BuilderPage() {
                       نسبة الخصم المحسوبة: {discount}%
                     </span>
                   )}
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+                  <div>
+                    <label className="mb-1 block text-xs font-extrabold text-slate-700">
+                      تكلفة المنتج على المتجر
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      step="any"
+                      value={funnel.productCost ?? 0}
+                      onChange={(e) => updateField('productCost', Number(e.target.value) || 0)}
+                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-bold outline-none focus:border-teal-700"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-extrabold text-slate-700">
+                      توصيل على المتجر (delivery_cost)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      step="any"
+                      value={funnel.deliveryCost ?? 0}
+                      onChange={(e) => updateField('deliveryCost', Number(e.target.value) || 0)}
+                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-bold outline-none focus:border-teal-700"
+                    />
+                    <span className="mt-1 block text-[10px] font-semibold text-slate-500">
+                      مجاني للعميل — يُخصم من أرباح المتجر في ERP
+                    </span>
+                  </div>
+                  <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 flex flex-col justify-center">
+                    <span className="text-[11px] font-bold text-emerald-800">صافي الربح للقطعة</span>
+                    <span className="text-lg font-black text-emerald-700">
+                      {(Number(funnel.price) || 0) -
+                        (Number(funnel.productCost) || 0) -
+                        (Number(funnel.deliveryCost) || 0)}{' '}
+                      {funnel.currency}
+                    </span>
+                  </div>
                 </div>
 
                 {/* Order Bump Box */}

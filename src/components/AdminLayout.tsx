@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import {
   ExternalLink,
   LayoutDashboard,
+  Package,
   PlusCircle,
   ShoppingBag,
   Sparkles,
@@ -35,6 +36,12 @@ export function AdminLayout({ children, headerRight }: AdminLayoutProps) {
       label: 'لوحة التحكم',
       icon: LayoutDashboard,
       active: location.pathname === '/',
+    },
+    {
+      to: '/products',
+      label: 'المنتجات',
+      icon: Package,
+      active: location.pathname === '/products',
     },
     {
       to: '/builder',

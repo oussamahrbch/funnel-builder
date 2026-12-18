@@ -4,6 +4,7 @@ import type { Funnel, Order } from '../types/funnel';
 import { getAttribution, normalizePhoneDigits } from './attribution';
 import { validateOrderForNawris } from './nawrisValidator';
 import {
+  decrementProductStock,
   getOrders,
   safeGetItem,
   safeGetSessionItem,
@@ -33,6 +34,9 @@ export interface ErpDispatchPayload {
   productName: string;
   quantity: number;
   total: number;
+  productCost: number;
+  deliveryCost: number;
+  profit: number;
   orderBumpIncluded: boolean;
   orderMode: 'funnel' | 'store';
   source: string;
@@ -98,6 +102,13 @@ function buildOrderPayload(order: Order): Record<string, unknown> {
     orderBumpText: order.orderBumpText,
     orderBumpPrice: order.orderBumpPrice,
     total: order.total,
+    productCost: order.productCost || 0,
+    deliveryCost: order.deliveryCost || 0,
+    profit:
+      order.profit != null
+        ? order.profit
+        : order.total - (order.productCost || 0) - (order.deliveryCost || 0),
+    freeDelivery: true,
     currency: order.currency,
     status: order.status,
     source: order.source,
@@ -132,6 +143,10 @@ export function buildArenciaErpUrl(baseUrl: string, data: ErpDispatchPayload): s
     quantity: String(data.quantity || 1),
     price: String(data.total || 0),
     total: String(data.total || 0),
+    product_cost: String(data.productCost || 0),
+    delivery_cost: String(data.deliveryCost || 0),
+    profit: String(data.profit || 0),
+    free_delivery: 'yes',
     order_bump: data.orderBumpIncluded ? 'yes' : 'no',
     order_mode: data.orderMode || 'funnel',
     source: attr.source || data.source || 'direct',
@@ -307,6 +322,12 @@ function toErpOrderPayload(order: Order, sessionId = ''): ErpDispatchPayload {
     productName: order.productName,
     quantity: order.quantity,
     total: order.total,
+    productCost: order.productCost || 0,
+    deliveryCost: order.deliveryCost || 0,
+    profit:
+      order.profit != null
+        ? order.profit
+        : order.total - (order.productCost || 0) - (order.deliveryCost || 0),
     orderBumpIncluded: order.orderBumpIncluded,
     orderMode: order.orderMode || 'funnel',
     source: order.source,
@@ -381,6 +402,7 @@ export async function submitOrderTripleSave(
   // Save Layer 1 & 2: Primary + Redundant Backup localStorage + sessionStorage
   saveOrdersDual([preparedOrder, ...existing]);
   safeSetSessionItem(`fb_last_order_${funnel.slug}`, JSON.stringify(preparedOrder));
+  decrementProductStock(funnel.productId || funnel.id, preparedOrder.quantity);
 
   // If order fails Nawris rules, DO NOT send to ERP/Nawris — keep in /orders for Fix!
   if (!validation.ready) {

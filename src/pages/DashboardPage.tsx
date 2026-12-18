@@ -5,6 +5,7 @@ import {
   Edit3,
   ExternalLink,
   Layers,
+  Package,
   Plus,
   RotateCcw,
   Search,
@@ -145,6 +146,13 @@ export function DashboardPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
+          <Link
+            to="/products"
+            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-100"
+          >
+            <Package className="h-4 w-4 text-teal-700" />
+            <span>المنتجات</span>
+          </Link>
           <Link
             to="/orders"
             className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-100"

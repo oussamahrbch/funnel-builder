@@ -1,10 +1,12 @@
-import { DEMO_FUNNEL } from '../data/demoFunnels';
-import type { Funnel, Order, OrderStatus } from '../types/funnel';
+import { createFunnelFromProduct, DEMO_FUNNEL, DEMO_PRODUCT } from '../data/demoFunnels';
+import type { Funnel, Order, OrderStatus, Product } from '../types/funnel';
 import { generateId, slugify } from './format';
 
 const KEYS = {
   FUNNELS: 'fb_funnels_v1',
   SEEDED: 'fb_seeded_v1',
+  PRODUCTS: 'fb_products_v1',
+  PRODUCTS_SEEDED: 'fb_products_seeded_v1',
   ORDERS: 'fb_orders_v1',
   ORDERS_BACKUP: 'fb_orders_backup_v1',
 };
@@ -116,7 +118,178 @@ export function saveFunnel(funnel: Funnel): Funnel {
     list.unshift(updated);
   }
   safeSetItem(KEYS.FUNNELS, JSON.stringify(list));
+
+  // Sync economics back to linked product if productId exists
+  if (updated.productId) {
+    const products = getProducts();
+    const pIdx = products.findIndex((p) => p.id === updated.productId);
+    if (pIdx >= 0) {
+      const prev = products[pIdx];
+      const nextPrice = Number(updated.price) || 0;
+      const nextCost = updated.productCost != null ? Number(updated.productCost) : prev.productCost;
+      const nextDelivery = updated.deliveryCost != null ? Number(updated.deliveryCost) : prev.deliveryCost;
+      products[pIdx] = {
+        ...prev,
+        name: updated.productName || prev.name,
+        slug: updated.slug,
+        photos: updated.productPhotos.length ? [...updated.productPhotos] : prev.photos,
+        videoUrl: updated.videoUrl,
+        price: nextPrice,
+        oldPrice: Number(updated.oldPrice) || 0,
+        currency: updated.currency || prev.currency,
+        nawrisSku: (updated.nawrisSku ?? prev.nawrisSku).trim(),
+        productCost: nextCost,
+        deliveryCost: nextDelivery,
+        stock: updated.stock != null ? Number(updated.stock) : prev.stock,
+        profit: nextPrice - nextCost - nextDelivery,
+        funnelId: updated.id,
+        funnelSlug: updated.slug,
+        updatedAt: now,
+      };
+      safeSetItem(KEYS.PRODUCTS, JSON.stringify(products));
+    }
+  }
+
   return updated;
+}
+
+function ensureProductsSeeded(): void {
+  const seeded = safeGetItem(KEYS.PRODUCTS_SEEDED);
+  if (!seeded) {
+    const existing = safeParseJson<Product[]>(safeGetItem(KEYS.PRODUCTS), []);
+    if (existing.length === 0) {
+      safeSetItem(KEYS.PRODUCTS, JSON.stringify([DEMO_PRODUCT]));
+    }
+    safeSetItem(KEYS.PRODUCTS_SEEDED, '1');
+  }
+}
+
+export function getProducts(): Product[] {
+  ensureProductsSeeded();
+  const list = safeParseJson<Product[]>(safeGetItem(KEYS.PRODUCTS), []);
+  return Array.isArray(list) ? list : [];
+}
+
+export function getProductById(id: string): Product | undefined {
+  return getProducts().find((p) => p.id === id);
+}
+
+export function saveProductAndSyncFunnel(input: Product): { product: Product; funnel: Funnel } {
+  const products = getProducts();
+  const funnels = getFunnels();
+  const now = new Date().toISOString();
+
+  const baseSlug = slugify(input.slug || input.name);
+  let candidateSlug = baseSlug;
+  let suffix = 2;
+  while (
+    funnels.some(
+      (f) => f.slug.trim().toLowerCase() === candidateSlug && f.id !== input.funnelId && f.productId !== input.id
+    )
+  ) {
+    candidateSlug = `${baseSlug}-${suffix++}`;
+  }
+
+  const price = Number(input.price) || 0;
+  const oldPrice = Number(input.oldPrice) || 0;
+  const productCost = Number(input.productCost) || 0;
+  const deliveryCost = Number(input.deliveryCost) || 0;
+  const stock = Math.max(0, Number(input.stock) || 0);
+  const nawrisSku = (input.nawrisSku || '').trim();
+  const profit = price - productCost - deliveryCost;
+
+  const existingFunnel =
+    funnels.find((f) => f.id === input.funnelId || (f.productId && f.productId === input.id));
+
+  let syncedFunnel: Funnel;
+  if (existingFunnel) {
+    syncedFunnel = {
+      ...existingFunnel,
+      name: input.name,
+      slug: candidateSlug,
+      status: nawrisSku ? existingFunnel.status : 'draft',
+      productName: input.name,
+      productPhotos: [...input.photos],
+      videoUrl: input.videoUrl,
+      price,
+      oldPrice,
+      currency: input.currency || 'درهم',
+      nawrisSku,
+      productId: input.id,
+      productCost,
+      deliveryCost,
+      stock,
+      updatedAt: now,
+    };
+  } else {
+    syncedFunnel = createFunnelFromProduct({
+      ...input,
+      slug: candidateSlug,
+      price,
+      oldPrice,
+      productCost,
+      deliveryCost,
+      stock,
+      nawrisSku,
+      profit,
+    });
+  }
+
+  // Persist funnel directly without circular product overwrite
+  const fIdx = funnels.findIndex((f) => f.id === syncedFunnel.id);
+  if (fIdx >= 0) {
+    funnels[fIdx] = syncedFunnel;
+  } else {
+    funnels.unshift(syncedFunnel);
+  }
+  safeSetItem(KEYS.FUNNELS, JSON.stringify(funnels));
+
+  const savedProduct: Product = {
+    ...input,
+    slug: candidateSlug,
+    price,
+    oldPrice,
+    productCost,
+    deliveryCost,
+    stock,
+    nawrisSku,
+    profit,
+    funnelId: syncedFunnel.id,
+    funnelSlug: syncedFunnel.slug,
+    createdAt: input.createdAt || now,
+    updatedAt: now,
+  };
+
+  const pIdx = products.findIndex((p) => p.id === savedProduct.id);
+  if (pIdx >= 0) {
+    products[pIdx] = savedProduct;
+  } else {
+    products.unshift(savedProduct);
+  }
+  safeSetItem(KEYS.PRODUCTS, JSON.stringify(products));
+
+  return { product: savedProduct, funnel: syncedFunnel };
+}
+
+export function deleteProduct(id: string): void {
+  const list = getProducts().filter((p) => p.id !== id);
+  safeSetItem(KEYS.PRODUCTS, JSON.stringify(list));
+}
+
+export function decrementProductStock(productIdOrFunnelId: string, qty: number): void {
+  if (!productIdOrFunnelId || qty <= 0) return;
+  const products = getProducts();
+  let changed = false;
+  const updated = products.map((p) => {
+    if (p.id === productIdOrFunnelId || p.funnelId === productIdOrFunnelId) {
+      changed = true;
+      return { ...p, stock: Math.max(0, (Number(p.stock) || 0) - qty) };
+    }
+    return p;
+  });
+  if (changed) {
+    safeSetItem(KEYS.PRODUCTS, JSON.stringify(updated));
+  }
 }
 
 export function deleteFunnel(id: string): void {

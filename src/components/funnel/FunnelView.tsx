@@ -156,8 +156,20 @@ export function FunnelView({
             )}
           </div>
 
+          {/* Prominent Free Delivery + COD Badges */}
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <div className="flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-3 py-2.5 text-sm font-black text-white shadow-sm">
+              <Truck className="h-4 w-4 shrink-0" />
+              <span>التوصيل مجاني</span>
+            </div>
+            <div className="flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-3 py-2.5 text-sm font-black text-white shadow-sm">
+              <ShieldCheck className="h-4 w-4 shrink-0 text-amber-400" />
+              <span>الدفع عند الاستلام</span>
+            </div>
+          </div>
+
           {funnel.deliveryText && (
-            <div className="mt-3 flex items-center gap-2 rounded-xl bg-emerald-50/80 border border-emerald-200/80 px-3.5 py-2 text-xs font-bold text-emerald-800">
+            <div className="mt-2.5 flex items-center gap-2 rounded-xl bg-emerald-50/80 border border-emerald-200/80 px-3.5 py-2 text-xs font-bold text-emerald-800">
               <Truck className="h-4 w-4 shrink-0" />
               <span>{funnel.deliveryText}</span>
             </div>

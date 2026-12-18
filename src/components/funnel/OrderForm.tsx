@@ -180,6 +180,12 @@ export function OrderForm({
         .filter(Boolean)
         .join(' - ');
 
+      const qty = Math.max(1, quantity);
+      const unitCost = Number(funnel.productCost) || 0;
+      const orderProductCost = unitCost * qty;
+      const storeDeliveryCost = Number(funnel.deliveryCost) || 0;
+      const orderProfit = total - orderProductCost - storeDeliveryCost;
+
       const order: Order = {
         id: orderId,
         funnelId: funnel.id,
@@ -196,8 +202,8 @@ export function OrderForm({
         commune,
         clientCode: resolveNawrisClientCode(funnel),
         note: note.trim(),
-        nawrisSku: resolveNawrisSku(funnel),
-        quantity: Math.max(1, quantity),
+        nawrisSku: (funnel.nawrisSku || '').trim() || resolveNawrisSku(funnel),
+        quantity: qty,
         unitPrice,
         orderBumpIncluded: Boolean(funnel.orderBump.enabled && orderBumpIncluded),
         orderBumpText: funnel.orderBump.text,
@@ -206,6 +212,9 @@ export function OrderForm({
             ? Number(funnel.orderBump.price) || 0
             : 0,
         total,
+        productCost: orderProductCost,
+        deliveryCost: storeDeliveryCost,
+        profit: orderProfit,
         currency: funnel.currency,
         status: 'new',
         syncStatus: 'queued',

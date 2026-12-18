@@ -79,6 +79,12 @@ function dispatchAbandonedToErp(
     productName: funnel.productName,
     quantity: saved.quantity,
     total: saved.estimatedTotal,
+    productCost: (Number(funnel.productCost) || 0) * saved.quantity,
+    deliveryCost: Number(funnel.deliveryCost) || 0,
+    profit:
+      saved.estimatedTotal -
+      (Number(funnel.productCost) || 0) * saved.quantity -
+      (Number(funnel.deliveryCost) || 0),
     orderBumpIncluded: saved.orderBumpIncluded,
     orderMode: 'funnel',
     source: 'direct',
