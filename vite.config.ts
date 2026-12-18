@@ -1,0 +1,49 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { defineConfig, type Plugin } from 'vite';
+import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
+
+function githubPages404Plugin(base: string): Plugin {
+  return {
+    name: 'github-pages-404',
+    closeBundle() {
+      const normalized = base.replace(/^\/|\/$/g, '');
+      const pathSegmentsToKeep = normalized ? normalized.split('/').length : 0;
+      const html = `<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <title>Funnel Builder</title>
+    <script type="text/javascript">
+      // Single Page Apps for GitHub Pages (MIT License)
+      // https://github.com/rafgraph/spa-github-pages
+      var pathSegmentsToKeep = ${pathSegmentsToKeep};
+      var l = window.location;
+      l.replace(
+        l.protocol + '//' + l.hostname + (l.port ? ':' + l.port : '') +
+        l.pathname.split('/').slice(0, 1 + pathSegmentsToKeep).join('/') + '/?/' +
+        l.pathname.slice(1).split('/').slice(pathSegmentsToKeep).join('/').replace(/&/g, '~and~') +
+        (l.search ? '&' + l.search.slice(1).replace(/&/g, '~and~') : '') +
+        l.hash
+      );
+    </script>
+  </head>
+  <body></body>
+</html>
+`;
+      const outDir = path.resolve(process.cwd(), 'dist');
+      if (fs.existsSync(outDir)) {
+        fs.writeFileSync(path.join(outDir, '404.html'), html, 'utf-8');
+      }
+    },
+  };
+}
+
+export default defineConfig(() => {
+  const base = process.env.VITE_BASE_PATH || '/';
+  return {
+    base,
+    plugins: [react(), tailwindcss(), githubPages404Plugin(base)],
+  };
+});

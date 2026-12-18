@@ -1,0 +1,127 @@
+export interface FormFieldConfig {
+  enabled: boolean;
+  required: boolean;
+  label: string;
+  placeholder: string;
+}
+
+export interface FormFieldsConfig {
+  nom: FormFieldConfig;
+  telephone: FormFieldConfig;
+  ville: FormFieldConfig;
+  quantite: FormFieldConfig;
+}
+
+export interface OrderBumpConfig {
+  enabled: boolean;
+  title: string;
+  text: string;
+  price: number;
+  checkedByDefault: boolean;
+}
+
+export interface BenefitItem {
+  id: string;
+  icon: string;
+  title: string;
+  description: string;
+}
+
+export interface ReviewItem {
+  id: string;
+  name: string;
+  city: string;
+  rating: number;
+  comment: string;
+  verified: boolean;
+}
+
+export interface FaqItem {
+  id: string;
+  question: string;
+  answer: string;
+}
+
+export type FunnelStatus = 'active' | 'draft';
+
+export interface Funnel {
+  id: string;
+  name: string;
+  slug: string;
+  status: FunnelStatus;
+  productName: string;
+  headline: string;
+  subheadline: string;
+  productPhotos: string[];
+  videoUrl: string;
+  price: number;
+  oldPrice: number;
+  currency: string;
+  orderBump: OrderBumpConfig;
+  formFields: FormFieldsConfig;
+  metaPixelId: string;
+  sheetUrl: string;
+  whatsappNumber: string;
+  deliveryText: string;
+  primaryColor: string;
+  secondaryColor: string;
+  benefits: BenefitItem[];
+  reviews: ReviewItem[];
+  faqs: FaqItem[];
+  thankYouTitle: string;
+  thankYouSubtitle: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type OrderStatus = 'new' | 'confirmed' | 'shipping' | 'delivered' | 'cancelled';
+
+export type OrderSyncStatus = 'synced' | 'queued' | 'no_sheet';
+
+export interface Order {
+  id: string;
+  funnelId: string;
+  funnelName: string;
+  funnelSlug: string;
+  productName: string;
+  customerName: string;
+  phone: string;
+  city: string;
+  quantity: number;
+  unitPrice: number;
+  orderBumpIncluded: boolean;
+  orderBumpText: string;
+  orderBumpPrice: number;
+  total: number;
+  currency: string;
+  status: OrderStatus;
+  syncStatus: OrderSyncStatus;
+  sheetUrl: string;
+  createdAt: string;
+  source: string;
+}
+
+export interface AbandonedCart {
+  id: string;
+  sessionId: string;
+  funnelId: string;
+  funnelName: string;
+  funnelSlug: string;
+  customerName: string;
+  phone: string;
+  city: string;
+  quantity: number;
+  orderBumpIncluded: boolean;
+  estimatedTotal: number;
+  currency: string;
+  updatedAt: string;
+  converted: boolean;
+}
+
+export interface PartialOrderDraft {
+  customerName: string;
+  phone: string;
+  city: string;
+  quantity: number;
+  orderBumpIncluded: boolean;
+}
