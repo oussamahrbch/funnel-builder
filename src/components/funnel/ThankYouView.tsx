@@ -72,8 +72,10 @@ export function ThankYouView({ funnel, order, onBackToFunnel }: ThankYouViewProp
               </span>
             </div>
             <div className="flex justify-between gap-3">
-              <span className="text-slate-500 font-semibold">المدينة</span>
-              <span className="font-bold text-slate-900">{order.city}</span>
+              <span className="text-slate-500 font-semibold">المدينة والعنوان</span>
+              <span className="font-bold text-slate-900 text-left">
+                {order.address || order.city}
+              </span>
             </div>
             <div className="flex justify-between gap-3">
               <span className="text-slate-500 font-semibold">الكمية</span>

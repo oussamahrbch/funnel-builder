@@ -164,6 +164,8 @@ export const DEMO_FUNNEL: Funnel = {
   ],
   thankYouTitle: 'شكرا طلبك تم',
   thankYouSubtitle: 'تم تسجيل طلبك بنجاح، وسيتواصل معك فريق التأكيد خلال ساعات قليلة لتحديد موعد التوصيل.',
+  nawrisSku: 'ARGAN-SERUM-01',
+  nawrisClientCode: 'AURALY-01',
   createdAt: '2026-12-17T08:00:00.000Z',
   updatedAt: '2026-12-17T08:00:00.000Z',
 };
@@ -316,6 +318,8 @@ export function createBlankFunnel(): Funnel {
     ],
     thankYouTitle: 'شكرا طلبك تم',
     thankYouSubtitle: 'تم تسجيل طلبك بنجاح وسيتصل بك فريقنا قريباً لتأكيد الشحن.',
+    nawrisSku: '',
+    nawrisClientCode: 'AURALY-01',
     createdAt: now,
     updatedAt: now,
   };

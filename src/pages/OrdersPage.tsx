@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  AlertTriangle,
   CheckCircle2,
   Clock,
   Download,
@@ -11,10 +12,21 @@ import {
   ShoppingCart,
   Trash2,
   WifiOff,
+  Wrench,
+  X,
 } from 'lucide-react';
 import { AdminLayout } from '../components/AdminLayout';
 import { useToast } from '../components/Toast';
 import { ARENCIA_ERP } from '../config/erp';
+import {
+  DEFAULT_NAWRIS_CLIENT_CODE,
+  NAWRIS_PRODUCT_SKU_MAP,
+} from '../config/nawris';
+import {
+  extractAreaCode,
+  getNawrisAreasForCity,
+  NAWRIS_CITIES,
+} from '../data/nawrisLocations';
 import type { AbandonedCart, Funnel, Order, OrderStatus } from '../types/funnel';
 import {
   buildWhatsAppUrl,
@@ -26,6 +38,7 @@ import {
   getAbandonedCarts,
 } from '../utils/abandonedCart';
 import {
+  fixAndResyncOrder,
   retryPendingSheetSyncs,
   retrySingleOrderSync,
 } from '../utils/orderSync';
@@ -55,6 +68,18 @@ export function OrdersPage() {
   const [search, setSearch] = useState('');
   const [syncingAll, setSyncingAll] = useState(false);
 
+  // Fix Modal state
+  const [fixingOrder, setFixingOrder] = useState<Order | null>(null);
+  const [fixPhone, setFixPhone] = useState('');
+  const [fixCity, setFixCity] = useState('');
+  const [fixCommune, setFixCommune] = useState('');
+  const [fixStreet, setFixStreet] = useState('');
+  const [fixSku, setFixSku] = useState('');
+  const [fixClientCode, setFixClientCode] = useState('');
+  const [fixQty, setFixQty] = useState(1);
+  const [fixNote, setFixNote] = useState('');
+  const [fixSaving, setFixSaving] = useState(false);
+
   const reload = () => {
     setOrders(getOrders());
     setAbandonedCarts(getAbandonedCarts(false));
@@ -64,6 +89,65 @@ export function OrdersPage() {
   useEffect(() => {
     reload();
   }, []);
+
+  const fixAreas = useMemo(() => getNawrisAreasForCity(fixCity), [fixCity]);
+
+  const openFixModal = (order: Order) => {
+    setFixingOrder(order);
+    setFixPhone(order.phone || '');
+    setFixCity(order.wilaya || order.city || '');
+    setFixCommune(order.commune || '');
+    setFixStreet(order.streetAddress || order.address || '');
+    setFixSku(order.nawrisSku || '');
+    setFixClientCode(order.clientCode || DEFAULT_NAWRIS_CLIENT_CODE);
+    setFixQty(Math.max(1, Number(order.quantity) || 1));
+    setFixNote(order.note || '');
+  };
+
+  const handleSaveFix = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!fixingOrder) return;
+    setFixSaving(true);
+    try {
+      const bump = fixingOrder.orderBumpIncluded
+        ? Number(fixingOrder.orderBumpPrice) || 0
+        : 0;
+      const computedTotal =
+        (Number(fixingOrder.unitPrice) || 0) * Math.max(1, fixQty) + bump;
+      const updatedTotal =
+        computedTotal > 0 ? computedTotal : Number(fixingOrder.total) || 0;
+
+      const res = await fixAndResyncOrder(fixingOrder.id, {
+        phone: fixPhone,
+        city: fixCity,
+        wilaya: fixCity,
+        wilayaCode: fixCommune
+          ? extractAreaCode(fixCity, fixCommune)
+          : undefined,
+        commune: fixCommune,
+        streetAddress: fixStreet,
+        nawrisSku: fixSku,
+        clientCode: fixClientCode,
+        quantity: Math.max(1, fixQty),
+        total: updatedTotal,
+        note: fixNote,
+      });
+
+      reload();
+      if (res?.nawrisReady) {
+        setFixingOrder(null);
+        showToast('تم تصحيح الطلب وتأكيد جاهزيته للنورس وإرساله للـ ERP ✓');
+      } else if (res) {
+        setFixingOrder(res);
+        showToast(
+          `لا يزال يحتاج تصحيح: ${res.nawrisErrors?.join(' • ') || 'تحقق من البيانات'}`,
+          'error'
+        );
+      }
+    } finally {
+      setFixSaving(false);
+    }
+  };
 
   const filteredOrders = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -100,6 +184,11 @@ export function OrdersPage() {
     [orders]
   );
 
+  const needsFixCount = useMemo(
+    () => orders.filter((o) => o.syncStatus === 'needs_fix').length,
+    [orders]
+  );
+
   const handleStatusChange = (orderId: string, status: OrderStatus) => {
     const updated = updateOrderStatus(orderId, status);
     setOrders(updated);
@@ -120,9 +209,9 @@ export function OrdersPage() {
     const ok = await retrySingleOrderSync(orderId);
     reload();
     if (ok) {
-      showToast('تمت مزامنة الطلب مع Google Sheet');
+      showToast('تمت مزامنة الطلب مع Arencia ERP ✓');
     } else {
-      showToast('تعذر الاتصال بـ Google Sheet حالياً', 'error');
+      showToast('الطلب يحتاج تصحيح أو تعذر الاتصال حالياً', 'error');
     }
   };
 
@@ -134,7 +223,7 @@ export function OrdersPage() {
     if (count > 0) {
       showToast(`تمت مزامنة ${count} طلب مع Google Sheet`);
     } else {
-      showToast('لا توجد طلبات تمت مزامنتها الآن', 'info');
+      showToast('لا توجد طلبات جاهزة تمت مزامنتها الآن', 'info');
     }
   };
 
@@ -146,12 +235,18 @@ export function OrdersPage() {
       'Product',
       'Customer',
       'Phone',
-      'City',
+      'Wilaya',
+      'Commune',
+      'Address',
+      'Nawris SKU',
+      'Client Code',
+      'Note',
       'Quantity',
       'Order Bump',
       'Total',
       'Currency',
       'Status',
+      'Nawris Ready',
     ];
     const rows = filteredOrders.map((o) => [
       o.id,
@@ -160,12 +255,18 @@ export function OrdersPage() {
       o.productName,
       o.customerName,
       o.phone,
-      o.city,
+      o.wilaya || o.city,
+      o.commune || '',
+      o.address || o.city,
+      o.nawrisSku || '',
+      o.clientCode || '',
+      o.note || '',
       String(o.quantity),
       o.orderBumpIncluded ? `Yes (+${o.orderBumpPrice})` : 'No',
       String(o.total),
       o.currency,
       STATUS_LABELS[o.status].label,
+      o.nawrisReady ? 'Yes' : 'Needs Fix',
     ]);
 
     const csvContent =
@@ -194,6 +295,12 @@ export function OrdersPage() {
               <CheckCircle2 className="h-3.5 w-3.5" />
               <span>متصل تلقائياً بـ Arencia ERP (Sheet / NN / Nawris)</span>
             </span>
+            {needsFixCount > 0 && (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 border border-rose-200 px-3 py-1 text-xs font-extrabold text-rose-800">
+                <AlertTriangle className="h-3.5 w-3.5" />
+                <span>{needsFixCount} طلب يحتاج تصحيح قبل النورس</span>
+              </span>
+            )}
             <a
               href={ARENCIA_ERP.adminErpUrl}
               target="_blank"
@@ -317,13 +424,13 @@ export function OrdersPage() {
                 <table className="w-full text-right text-sm">
                   <thead className="border-b border-slate-200 bg-slate-50 text-xs font-extrabold text-slate-600">
                     <tr>
-                      <th className="px-4 py-3.5">الفانيل</th>
+                      <th className="px-4 py-3.5">الفانيل / المنتج</th>
                       <th className="px-4 py-3.5">العميل</th>
                       <th className="px-4 py-3.5">الهاتف</th>
-                      <th className="px-4 py-3.5">المدينة</th>
+                      <th className="px-4 py-3.5">المدينة / العنوان</th>
                       <th className="px-4 py-3.5">المجموع</th>
                       <th className="px-4 py-3.5">الحالة</th>
-                      <th className="px-4 py-3.5">المزامنة / التاريخ</th>
+                      <th className="px-4 py-3.5">جاهزية النورس / ERP</th>
                       <th className="px-4 py-3.5 text-center">إجراء</th>
                     </tr>
                   </thead>
@@ -347,6 +454,11 @@ export function OrdersPage() {
                             <div className="text-[11px] font-medium text-slate-500">
                               {order.productName} • الكمية: {order.quantity}
                             </div>
+                            {order.nawrisSku && (
+                              <div className="mt-0.5 text-[10px] font-bold text-slate-500" dir="ltr">
+                                SKU: {order.nawrisSku}
+                              </div>
+                            )}
                           </td>
                           <td className="px-4 py-3.5 font-bold text-slate-900">
                             {order.customerName}
@@ -369,8 +481,25 @@ export function OrdersPage() {
                               )}
                             </div>
                           </td>
-                          <td className="px-4 py-3.5 font-semibold text-slate-700">
-                            {order.city}
+                          <td className="px-4 py-3.5">
+                            <div className="font-bold text-slate-800">
+                              {order.wilaya || order.city}
+                              {order.wilayaCode && (
+                                <span className="mr-1 text-[10px] font-extrabold text-slate-500" dir="ltr">
+                                  ({order.wilayaCode})
+                                </span>
+                              )}
+                            </div>
+                            {order.commune && (
+                              <div className="text-[11px] font-semibold text-slate-600">
+                                المنطقة: {order.commune}
+                              </div>
+                            )}
+                            {order.address && (
+                              <div className="text-[11px] text-slate-500 max-w-[200px] truncate" title={order.address}>
+                                {order.address}
+                              </div>
+                            )}
                           </td>
                           <td className="px-4 py-3.5">
                             <div className="font-black text-teal-800">
@@ -400,41 +529,79 @@ export function OrdersPage() {
                             </select>
                           </td>
                           <td className="px-4 py-3.5">
-                            <div className="flex items-center gap-1.5 text-[11px] font-bold">
-                              {order.syncStatus === 'synced' ? (
-                                <span className="inline-flex items-center gap-1 text-emerald-700">
-                                  <CheckCircle2 className="h-3.5 w-3.5" />
-                                  تم الإرسال للـ ERP ✓
+                            {order.syncStatus === 'needs_fix' || order.nawrisReady === false ? (
+                              <div className="space-y-1">
+                                <span className="inline-flex items-center gap-1 rounded-lg bg-rose-50 border border-rose-200 px-2 py-1 text-[11px] font-extrabold text-rose-800">
+                                  <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                                  <span>
+                                    يحتاج تصحيح: {order.nawrisErrors?.[0] || 'بيانات ناقصة'}
+                                  </span>
                                 </span>
-                              ) : order.syncStatus === 'queued' ? (
-                                <button
-                                  type="button"
-                                  onClick={() => handleRetryOne(order.id)}
-                                  className="inline-flex items-center gap-1 text-amber-700 hover:underline"
-                                >
-                                  <Clock className="h-3.5 w-3.5" />
-                                  بانتظار Sheet (إعادة)
-                                </button>
-                              ) : (
-                                <span className="inline-flex items-center gap-1 text-slate-400">
-                                  <WifiOff className="h-3.5 w-3.5" />
-                                  محلي فقط
-                                </span>
-                              )}
-                            </div>
-                            <div className="mt-0.5 text-[10px] text-slate-400">
+                                <div>
+                                  <button
+                                    type="button"
+                                    onClick={() => openFixModal(order)}
+                                    className="inline-flex items-center gap-1 rounded-lg bg-rose-600 px-2.5 py-1 text-[11px] font-extrabold text-white hover:bg-rose-700"
+                                  >
+                                    <Wrench className="h-3 w-3" />
+                                    <span>تصحيح (Fix)</span>
+                                  </button>
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="space-y-1">
+                                {order.nawrisReady && (
+                                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold text-emerald-900">
+                                    Nawris-ready ✓
+                                  </span>
+                                )}
+                                <div className="flex items-center gap-1.5 text-[11px] font-bold">
+                                  {order.syncStatus === 'synced' ? (
+                                    <span className="inline-flex items-center gap-1 text-emerald-700">
+                                      <CheckCircle2 className="h-3.5 w-3.5" />
+                                      تم الإرسال للـ ERP ✓
+                                    </span>
+                                  ) : order.syncStatus === 'queued' ? (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleRetryOne(order.id)}
+                                      className="inline-flex items-center gap-1 text-amber-700 hover:underline"
+                                    >
+                                      <Clock className="h-3.5 w-3.5" />
+                                      بانتظار Sheet (إعادة)
+                                    </button>
+                                  ) : (
+                                    <span className="inline-flex items-center gap-1 text-slate-400">
+                                      <WifiOff className="h-3.5 w-3.5" />
+                                      محلي فقط
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                            )}
+                            <div className="mt-1 text-[10px] text-slate-400">
                               {formatArabicDate(order.createdAt)}
                             </div>
                           </td>
                           <td className="px-4 py-3.5 text-center">
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteOrder(order.id)}
-                              className="rounded-lg p-1.5 text-rose-600 hover:bg-rose-50"
-                              title="حذف الطلب"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </button>
+                            <div className="flex items-center justify-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() => openFixModal(order)}
+                                className="rounded-lg p-1.5 text-slate-600 hover:bg-slate-100"
+                                title="تعديل / تصحيح بيانات النورس"
+                              >
+                                <Wrench className="h-4 w-4" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteOrder(order.id)}
+                                className="rounded-lg p-1.5 text-rose-600 hover:bg-rose-50"
+                                title="حذف الطلب"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </button>
+                            </div>
                           </td>
                         </tr>
                       );
@@ -530,6 +697,197 @@ export function OrdersPage() {
             </div>
           )}
         </>
+      )}
+
+      {/* FIX NAWRIS MODAL */}
+      {fixingOrder && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs">
+          <form
+            onSubmit={handleSaveFix}
+            className="w-full max-w-lg rounded-3xl border border-slate-200 bg-white shadow-2xl overflow-hidden animate-fade-in-up"
+          >
+            <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-5 py-4">
+              <div>
+                <h3 className="text-base font-black text-slate-900">
+                  تصحيح بيانات النورس للطلب #{fixingOrder.id}
+                </h3>
+                <p className="text-xs text-slate-500">
+                  {fixingOrder.funnelName} — {fixingOrder.productName}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setFixingOrder(null)}
+                className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-200"
+                aria-label="إغلاق"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-3 max-h-[75vh] overflow-y-auto">
+              {fixingOrder.nawrisErrors && fixingOrder.nawrisErrors.length > 0 && (
+                <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-bold text-rose-800 space-y-1">
+                  <div>أسباب تحتاج تصحيح:</div>
+                  <ul className="list-disc list-inside">
+                    {fixingOrder.nawrisErrors.map((err, i) => (
+                      <li key={i}>{err}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-bold text-slate-700">
+                    رقم الهاتف (10 أرقام)
+                  </label>
+                  <input
+                    type="text"
+                    dir="ltr"
+                    value={fixPhone}
+                    onChange={(e) => setFixPhone(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold outline-none focus:border-teal-700 focus:bg-white"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-bold text-slate-700">
+                    الكمية
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={fixQty}
+                    onChange={(e) => setFixQty(Math.max(1, Number(e.target.value) || 1))}
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold outline-none focus:border-teal-700 focus:bg-white"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-bold text-slate-700">
+                  المدينة (قائمة النورس فقط)
+                </label>
+                <select
+                  value={fixCity}
+                  onChange={(e) => {
+                    setFixCity(e.target.value);
+                    setFixCommune('');
+                  }}
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold outline-none focus:border-teal-700 focus:bg-white"
+                >
+                  <option value="">اختر المدينة…</option>
+                  {NAWRIS_CITIES.map((c) => (
+                    <option key={c.name} value={c.name}>
+                      {c.name} ({c.wilayaCode})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {fixAreas.length > 0 && (
+                <div>
+                  <label className="mb-1 block text-xs font-bold text-slate-700">
+                    المنطقة الإجبارية (Commune)
+                  </label>
+                  <select
+                    value={fixCommune}
+                    onChange={(e) => setFixCommune(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold outline-none focus:border-teal-700 focus:bg-white"
+                  >
+                    <option value="">اختر المنطقة…</option>
+                    {fixAreas.map((area) => (
+                      <option key={area} value={area}>
+                        {area}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              <div>
+                <label className="mb-1 block text-xs font-bold text-slate-700">
+                  العنوان التفصيلي
+                </label>
+                <input
+                  type="text"
+                  value={fixStreet}
+                  onChange={(e) => setFixStreet(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold outline-none focus:border-teal-700 focus:bg-white"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-bold text-slate-700">
+                    كود المنتج في النورس (SKU)
+                  </label>
+                  <input
+                    type="text"
+                    dir="ltr"
+                    value={fixSku}
+                    onChange={(e) => setFixSku(e.target.value)}
+                    placeholder="ARGAN-SERUM-01"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold outline-none focus:border-teal-700 focus:bg-white"
+                  />
+                  <div className="mt-1 flex flex-wrap gap-1">
+                    {Object.values(NAWRIS_PRODUCT_SKU_MAP).map((item) => (
+                      <button
+                        key={item.sku}
+                        type="button"
+                        onClick={() => setFixSku(item.sku)}
+                        className="rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-bold text-slate-600 hover:bg-slate-100"
+                      >
+                        {item.sku}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-bold text-slate-700">
+                    كود العميل (client_code)
+                  </label>
+                  <input
+                    type="text"
+                    dir="ltr"
+                    value={fixClientCode}
+                    onChange={(e) => setFixClientCode(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold outline-none focus:border-teal-700 focus:bg-white"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-bold text-slate-700">
+                  ملاحظات للمندوب
+                </label>
+                <input
+                  type="text"
+                  value={fixNote}
+                  onChange={(e) => setFixNote(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold outline-none focus:border-teal-700 focus:bg-white"
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 border-t border-slate-200 bg-slate-50 px-5 py-3">
+              <button
+                type="button"
+                onClick={() => setFixingOrder(null)}
+                className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100"
+              >
+                إلغاء
+              </button>
+              <button
+                type="submit"
+                disabled={fixSaving}
+                className="rounded-xl bg-teal-700 px-5 py-2 text-xs font-extrabold text-white hover:bg-teal-800 disabled:opacity-60"
+              >
+                {fixSaving ? 'جاري التحقق والإرسال…' : 'حفظ وإرسال للنورس / ERP'}
+              </button>
+            </div>
+          </form>
+        </div>
       )}
     </AdminLayout>
   );

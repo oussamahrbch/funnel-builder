@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
+  AlertTriangle,
   ArrowRight,
   Check,
   Eye,
@@ -8,6 +9,7 @@ import {
   HelpCircle,
   ImagePlus,
   Layers,
+  PackageCheck,
   Palette,
   Plus,
   Save,
@@ -22,6 +24,11 @@ import { AdminLayout } from '../components/AdminLayout';
 import { AppsScriptModal } from '../components/AppsScriptModal';
 import { FunnelView } from '../components/funnel/FunnelView';
 import { useToast } from '../components/Toast';
+import {
+  DEFAULT_NAWRIS_CLIENT_CODE,
+  NAWRIS_PRODUCT_SKU_MAP,
+  resolveNawrisSku,
+} from '../config/nawris';
 import { createBlankFunnel, FALLBACK_PRODUCT_SVG } from '../data/demoFunnels';
 import type { Funnel } from '../types/funnel';
 import { calcDiscountPercent, getPublicFunnelPath, slugify } from '../utils/format';
@@ -202,6 +209,25 @@ export function BuilderPage() {
       }
     >
       {/* Sub-header */}
+      {!resolveNawrisSku(funnel) && (
+        <div
+          role="alert"
+          className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs sm:text-sm font-extrabold text-amber-950 shadow-xs"
+        >
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="h-5 w-5 shrink-0 text-amber-600" />
+            <span>هذا المنتج غير مربوط بالنورس — أضف كود SKU النورس لتفادي رفض الطلبيات.</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setActiveTab('integrations')}
+            className="rounded-xl bg-amber-600 px-3 py-1.5 text-xs font-extrabold text-white hover:bg-amber-700"
+          >
+            ربط SKU الآن
+          </button>
+        </div>
+      )}
+
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <Link
@@ -764,6 +790,70 @@ export function BuilderPage() {
             {/* TAB 4: INTEGRATIONS & COLORS */}
             {activeTab === 'integrations' && (
               <div className="space-y-5">
+                <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-4 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 text-xs font-black text-slate-900">
+                      <PackageCheck className="h-4 w-4 text-teal-700" />
+                      <span>ربط المنتج بـ النورس (Nawris SKU &amp; Client Code)</span>
+                    </div>
+                    {resolveNawrisSku(funnel) ? (
+                      <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-extrabold text-emerald-800">
+                        مربوط: {resolveNawrisSku(funnel)}
+                      </span>
+                    ) : (
+                      <span className="rounded-full bg-rose-100 px-2.5 py-0.5 text-[11px] font-extrabold text-rose-800">
+                        هذا المنتج غير مربوط بالنورس
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-1 block text-xs font-bold text-slate-700">
+                        كود SKU / معرّف المنتج في النورس *
+                      </label>
+                      <input
+                        type="text"
+                        dir="ltr"
+                        value={funnel.nawrisSku || ''}
+                        onChange={(e) => updateField('nawrisSku', e.target.value)}
+                        placeholder={resolveNawrisSku(funnel) || 'مثال: ARGAN-SERUM-01'}
+                        className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold outline-none focus:border-teal-700"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-bold text-slate-700">
+                        كود العميل في النورس (client_code)
+                      </label>
+                      <input
+                        type="text"
+                        dir="ltr"
+                        value={funnel.nawrisClientCode ?? DEFAULT_NAWRIS_CLIENT_CODE}
+                        onChange={(e) => updateField('nawrisClientCode', e.target.value)}
+                        placeholder={DEFAULT_NAWRIS_CLIENT_CODE}
+                        className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold outline-none focus:border-teal-700"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap gap-1.5">
+                    {Object.values(NAWRIS_PRODUCT_SKU_MAP).map((item) => (
+                      <button
+                        key={item.sku}
+                        type="button"
+                        onClick={() => updateField('nawrisSku', item.sku)}
+                        className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold transition ${
+                          (funnel.nawrisSku || resolveNawrisSku(funnel)) === item.sku
+                            ? 'bg-teal-700 text-white border-teal-700'
+                            : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                        }`}
+                      >
+                        {item.sku}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
                 <div>
                   <label className="mb-1.5 block text-xs font-extrabold text-slate-700">
                     معرّف Meta Pixel ID

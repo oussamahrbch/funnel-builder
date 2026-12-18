@@ -1,4 +1,6 @@
 import { ARENCIA_ERP, isTestMode } from '../config/erp';
+import { resolveNawrisClientCode, resolveNawrisSku } from '../config/nawris';
+import { findNawrisCity } from '../data/nawrisLocations';
 import type { AbandonedCart, Funnel, PartialOrderDraft } from '../types/funnel';
 import { normalizePhoneDigits } from './attribution';
 import { generateId } from './format';
@@ -57,6 +59,7 @@ function dispatchAbandonedToErp(
   if (lastSentSignatures.get(sessionId) === sig) return;
   lastSentSignatures.set(sessionId, sig);
 
+  const cityObj = findNawrisCity(saved.city);
   const erpData: ErpDispatchPayload = {
     type: 'abandon',
     id: saved.id,
@@ -64,6 +67,13 @@ function dispatchAbandonedToErp(
     phone: saved.phone,
     city: saved.city,
     address: saved.city,
+    wilaya: cityObj?.name || saved.city,
+    wilayaCode: cityObj?.wilayaCode || '',
+    commune: '',
+    clientCode: resolveNawrisClientCode(funnel),
+    note: '',
+    nawrisSku: resolveNawrisSku(funnel),
+    nawrisReady: false,
     funnelName: funnel.name || funnel.productName,
     funnelSlug: funnel.slug,
     productName: funnel.productName,

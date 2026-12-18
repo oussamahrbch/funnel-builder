@@ -1,9 +1,12 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
+  FileText,
+  Home,
   Loader2,
   MapPin,
   Minus,
+  Navigation,
   Phone,
   Plus,
   ShieldCheck,
@@ -11,12 +14,20 @@ import {
   Truck,
   User,
 } from 'lucide-react';
+import { resolveNawrisClientCode, resolveNawrisSku } from '../../config/nawris';
+import {
+  extractAreaCode,
+  findNawrisCity,
+  getNawrisAreasForCity,
+  NAWRIS_CITIES,
+} from '../../data/nawrisLocations';
 import type { Funnel, Order, PartialOrderDraft } from '../../types/funnel';
 import { formatPrice, generateId, isFacebookInAppBrowser } from '../../utils/format';
-import { normalizePhoneDigits } from '../../utils/attribution';
+import { normalizeNawrisPhone } from '../../utils/nawrisValidator';
 import { submitOrderTripleSave } from '../../utils/orderSync';
 import { markAbandonedCartConverted } from '../../utils/abandonedCart';
 import { trackPixelEvent } from '../../utils/pixel';
+import { getOrders } from '../../utils/storage';
 
 interface OrderFormProps {
   funnel: Funnel;
@@ -40,6 +51,9 @@ export function OrderForm({
   const [customerName, setCustomerName] = useState('');
   const [phone, setPhone] = useState('');
   const [city, setCity] = useState('');
+  const [commune, setCommune] = useState('');
+  const [streetAddress, setStreetAddress] = useState('');
+  const [note, setNote] = useState('');
   const [quantity, setQuantity] = useState(1);
   const [orderBumpIncluded, setOrderBumpIncluded] = useState(
     Boolean(funnel.orderBump.enabled && funnel.orderBump.checkedByDefault)
@@ -52,6 +66,9 @@ export function OrderForm({
   useEffect(() => {
     setOrderBumpIncluded(Boolean(funnel.orderBump.enabled && funnel.orderBump.checkedByDefault));
   }, [funnel.id, funnel.orderBump.enabled, funnel.orderBump.checkedByDefault]);
+
+  const availableAreas = useMemo(() => getNawrisAreasForCity(city), [city]);
+  const selectedCityObj = useMemo(() => findNawrisCity(city), [city]);
 
   const emitDraft = (next: Partial<PartialOrderDraft>) => {
     if (!onDraftChange) return;
@@ -78,8 +95,14 @@ export function OrderForm({
   const unitPrice = Number(funnel.price) || 0;
   const bumpPrice =
     funnel.orderBump.enabled && orderBumpIncluded ? Number(funnel.orderBump.price) || 0 : 0;
-  const subtotal = unitPrice * quantity;
+  const subtotal = unitPrice * Math.max(1, quantity);
   const total = subtotal + bumpPrice;
+
+  const handleCityChange = (nextCity: string) => {
+    setCity(nextCity);
+    setCommune('');
+    emitDraft({ city: nextCity });
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -90,24 +113,73 @@ export function OrderForm({
       return;
     }
 
-    const { nom, telephone, ville } = funnel.formFields;
+    const { nom } = funnel.formFields;
 
     if (nom.enabled && nom.required && customerName.trim().length < 2) {
       setErrorMsg('يرجى إدخال الاسم الكامل بشكل صحيح.');
       return;
     }
-    if (telephone.enabled && telephone.required && normalizePhoneDigits(phone).replace(/\D/g, '').length < 8) {
-      setErrorMsg('يرجى إدخال رقم هاتف صحيح للتواصل وتأكيد الطلب.');
+
+    // Strict Nawris Phone Validation (10 digits, 05/06/07 -> +2135/6/7, 09 -> 09xxxxxxxx)
+    const phoneCheck = normalizeNawrisPhone(phone);
+    if (!phoneCheck.valid) {
+      setErrorMsg('رقم الهاتف غير صحيح');
       return;
     }
-    if (ville.enabled && ville.required && city.trim().length < 2) {
-      setErrorMsg('يرجى إدخال المدينة.');
+
+    // City must be chosen from Nawris dropdown
+    const cityObj = findNawrisCity(city);
+    if (!cityObj) {
+      setErrorMsg('يرجى اختيار المدينة من قائمة النورس.');
+      return;
+    }
+
+    // Mandatory area (commune) check when city requires it
+    const areas = getNawrisAreasForCity(cityObj.name);
+    if (areas.length > 0 && (!commune || !areas.includes(commune))) {
+      setErrorMsg('يرجى اختيار المنطقة الإجبارية التابعة للمدينة.');
+      return;
+    }
+
+    // Full address required
+    if (streetAddress.trim().length < 3) {
+      setErrorMsg('يرجى إدخال العنوان التفصيلي الكامل (الشارع / المعلم القريب).');
+      return;
+    }
+
+    if (quantity < 1) {
+      setErrorMsg('الكمية يجب أن تكون 1 على الأقل.');
+      return;
+    }
+
+    // Duplicate order guard (same phone + funnel/product + total within last 10 min)
+    const tenMinAgo = Date.now() - 10 * 60 * 1000;
+    const isDuplicate = getOrders().some((prev) => {
+      if (prev.status === 'cancelled') return false;
+      const t = new Date(prev.createdAt).getTime();
+      if (Number.isNaN(t) || t < tenMinAgo) return false;
+      const prevPhone = normalizeNawrisPhone(prev.phone).localTenDigits;
+      return (
+        prevPhone === phoneCheck.localTenDigits &&
+        (prev.funnelId === funnel.id || prev.productName === funnel.productName) &&
+        Math.abs((Number(prev.total) || 0) - total) < 0.01
+      );
+    });
+    if (isDuplicate) {
+      setErrorMsg('تم تسجيل طلب مطابق قبل قليل — لا داعي لإرسال طلب مكرر.');
       return;
     }
 
     setSubmitting(true);
     try {
       const orderId = generateId('ORD').toUpperCase();
+      const wilayaCode = commune
+        ? extractAreaCode(cityObj.name, commune)
+        : cityObj.wilayaCode;
+      const fullAddress = [cityObj.name, commune, streetAddress.trim()]
+        .filter(Boolean)
+        .join(' - ');
+
       const order: Order = {
         id: orderId,
         funnelId: funnel.id,
@@ -115,13 +187,24 @@ export function OrderForm({
         funnelSlug: funnel.slug,
         productName: funnel.productName,
         customerName: customerName.trim() || 'عميل',
-        phone: normalizePhoneDigits(phone) || phone.trim() || 'غير محدد',
-        city: city.trim() || 'غير محددة',
-        quantity,
+        phone: phoneCheck.normalized,
+        city: cityObj.name,
+        address: fullAddress,
+        streetAddress: streetAddress.trim(),
+        wilaya: cityObj.name,
+        wilayaCode,
+        commune,
+        clientCode: resolveNawrisClientCode(funnel),
+        note: note.trim(),
+        nawrisSku: resolveNawrisSku(funnel),
+        quantity: Math.max(1, quantity),
         unitPrice,
         orderBumpIncluded: Boolean(funnel.orderBump.enabled && orderBumpIncluded),
         orderBumpText: funnel.orderBump.text,
-        orderBumpPrice: funnel.orderBump.enabled && orderBumpIncluded ? Number(funnel.orderBump.price) || 0 : 0,
+        orderBumpPrice:
+          funnel.orderBump.enabled && orderBumpIncluded
+            ? Number(funnel.orderBump.price) || 0
+            : 0,
         total,
         currency: funnel.currency,
         status: 'new',
@@ -177,7 +260,7 @@ export function OrderForm({
               استمارة الطلب السريع
             </h2>
             <p className="text-[11px] font-semibold text-slate-500">
-              أدخل معلوماتك وسنتصل بك لتأكيد الطلب
+              أدخل معلوماتك الدقيقة للتوصيل السريع عبر النورس
             </p>
           </div>
         </div>
@@ -213,7 +296,7 @@ export function OrderForm({
         {telephone.enabled && (
           <div>
             <label className="mb-1 block text-xs font-bold text-slate-700">
-              {telephone.label} {telephone.required && <span className="text-rose-500">*</span>}
+              {telephone.label} <span className="text-rose-500">*</span>
             </label>
             <div className="relative">
               <Phone className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -228,35 +311,103 @@ export function OrderForm({
                   setPhone(val);
                   emitDraft({ phone: val });
                 }}
-                placeholder={telephone.placeholder}
+                placeholder="09XXXXXXXX أو 05/06/07XXXXXXXX"
                 className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-3 pr-10 pl-3 text-right text-sm font-bold text-slate-900 outline-none transition focus:border-slate-900 focus:bg-white"
               />
             </div>
           </div>
         )}
 
-        {ville.enabled && (
+        {/* Nawris City Dropdown ONLY (No free text) */}
+        <div>
+          <label className="mb-1 flex items-center justify-between text-xs font-bold text-slate-700">
+            <span>
+              {ville.label} <span className="text-rose-500">*</span>
+            </span>
+            {selectedCityObj && (
+              <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-extrabold text-slate-600" dir="ltr">
+                {selectedCityObj.wilayaCode}
+              </span>
+            )}
+          </label>
+          <div className="relative">
+            <MapPin className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <select
+              value={city}
+              onFocus={trackCheckoutOnce}
+              onChange={(e) => handleCityChange(e.target.value)}
+              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-3 pr-10 pl-3 text-sm font-semibold text-slate-900 outline-none transition focus:border-slate-900 focus:bg-white"
+            >
+              <option value="">اختر المدينة من قائمة النورس…</option>
+              {NAWRIS_CITIES.map((c) => (
+                <option key={c.name} value={c.name}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {/* Mandatory Area (Commune) Dropdown when city requires it */}
+        {availableAreas.length > 0 && (
           <div>
             <label className="mb-1 block text-xs font-bold text-slate-700">
-              {ville.label} {ville.required && <span className="text-rose-500">*</span>}
+              المنطقة (Commune / إجباري للنورس) <span className="text-rose-500">*</span>
             </label>
             <div className="relative">
-              <MapPin className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input
-                type="text"
-                value={city}
+              <Navigation className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <select
+                value={commune}
                 onFocus={trackCheckoutOnce}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setCity(val);
-                  emitDraft({ city: val });
-                }}
-                placeholder={ville.placeholder}
+                onChange={(e) => setCommune(e.target.value)}
                 className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-3 pr-10 pl-3 text-sm font-semibold text-slate-900 outline-none transition focus:border-slate-900 focus:bg-white"
-              />
+              >
+                <option value="">اختر المنطقة…</option>
+                {availableAreas.map((area) => (
+                  <option key={area} value={area}>
+                    {area}
+                  </option>
+                ))}
+              </select>
             </div>
           </div>
         )}
+
+        {/* Full Street Address Required */}
+        <div>
+          <label className="mb-1 block text-xs font-bold text-slate-700">
+            العنوان التفصيلي الكامل <span className="text-rose-500">*</span>
+          </label>
+          <div className="relative">
+            <Home className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <input
+              type="text"
+              value={streetAddress}
+              onFocus={trackCheckoutOnce}
+              onChange={(e) => setStreetAddress(e.target.value)}
+              placeholder="الشارع، رقم العمارة، أقرب نقطة دالة..."
+              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-3 pr-10 pl-3 text-sm font-semibold text-slate-900 outline-none transition focus:border-slate-900 focus:bg-white"
+            />
+          </div>
+        </div>
+
+        {/* Optional Note */}
+        <div>
+          <label className="mb-1 block text-xs font-bold text-slate-700">
+            ملاحظات للمندوب (اختياري)
+          </label>
+          <div className="relative">
+            <FileText className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <input
+              type="text"
+              value={note}
+              onFocus={trackCheckoutOnce}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="مثال: الاتصال قبل الوصول بنصف ساعة"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-2.5 pr-10 pl-3 text-xs font-semibold text-slate-900 outline-none transition focus:border-slate-900 focus:bg-white"
+            />
+          </div>
+        </div>
 
         {quantite.enabled && (
           <div>
@@ -408,7 +559,10 @@ export function OrderForm({
       </div>
 
       {errorMsg && (
-        <div className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-bold text-rose-700">
+        <div
+          role="alert"
+          className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-bold text-rose-700"
+        >
           {errorMsg}
         </div>
       )}
@@ -422,12 +576,10 @@ export function OrderForm({
         {submitting ? (
           <>
             <Loader2 className="h-5 w-5 animate-spin" />
-            <span>جاري تأكيد الطلب...</span>
+            <span>جاري التحقق وتأكيد الطلب...</span>
           </>
         ) : (
-          <span>
-            أطلب الآن — {formatPrice(total, funnel.currency)}
-          </span>
+          <span>أطلب الآن — {formatPrice(total, funnel.currency)}</span>
         )}
       </button>
 

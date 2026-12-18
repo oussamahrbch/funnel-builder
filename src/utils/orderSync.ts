@@ -1,6 +1,8 @@
 import { ARENCIA_ERP, isTestMode } from '../config/erp';
+import { DEFAULT_NAWRIS_CLIENT_CODE } from '../config/nawris';
 import type { Funnel, Order } from '../types/funnel';
 import { getAttribution, normalizePhoneDigits } from './attribution';
+import { validateOrderForNawris } from './nawrisValidator';
 import {
   getOrders,
   safeGetItem,
@@ -19,6 +21,13 @@ export interface ErpDispatchPayload {
   phone: string;
   city: string;
   address: string;
+  wilaya: string;
+  wilayaCode: string;
+  commune: string;
+  clientCode: string;
+  note: string;
+  nawrisSku: string;
+  nawrisReady: boolean;
   funnelName: string;
   funnelSlug: string;
   productName: string;
@@ -75,6 +84,14 @@ function buildOrderPayload(order: Order): Record<string, unknown> {
     customerName: order.customerName,
     phone: order.phone,
     city: order.city,
+    address: order.address || order.city,
+    wilaya: order.wilaya || order.city,
+    wilayaCode: order.wilayaCode || '',
+    commune: order.commune || '',
+    clientCode: order.clientCode || DEFAULT_NAWRIS_CLIENT_CODE,
+    note: order.note || '',
+    nawrisSku: order.nawrisSku || '',
+    nawrisReady: Boolean(order.nawrisReady),
     quantity: order.quantity,
     unitPrice: order.unitPrice,
     orderBumpIncluded: order.orderBumpIncluded,
@@ -98,10 +115,16 @@ export function buildArenciaErpUrl(baseUrl: string, data: ErpDispatchPayload): s
     type: data.type,
     id: data.id || '',
     name: data.name || '',
-    phone: normalizePhoneDigits(data.phone || ''),
+    phone: data.phone || normalizePhoneDigits(data.phone || ''),
     city: data.city || '',
-    wilaya: data.city || '',
+    wilaya: data.wilaya || data.city || '',
+    wilaya_code: data.wilayaCode || '',
+    commune: data.commune || '',
     address: data.address || data.city || '',
+    client_code: data.clientCode || DEFAULT_NAWRIS_CLIENT_CODE,
+    note: data.note || '',
+    nawris_sku: data.nawrisSku || '',
+    nawris_ready: data.nawrisReady ? 'yes' : 'no',
     product: formattedProduct,
     funnel_name: data.funnelName || '',
     funnel_slug: data.funnelSlug || '',
@@ -271,7 +294,14 @@ function toErpOrderPayload(order: Order, sessionId = ''): ErpDispatchPayload {
     name: order.customerName,
     phone: order.phone,
     city: order.city,
-    address: order.city,
+    address: order.address || order.city,
+    wilaya: order.wilaya || order.city,
+    wilayaCode: order.wilayaCode || '',
+    commune: order.commune || '',
+    clientCode: order.clientCode || DEFAULT_NAWRIS_CLIENT_CODE,
+    note: order.note || '',
+    nawrisSku: order.nawrisSku || '',
+    nawrisReady: Boolean(order.nawrisReady),
     funnelName: order.funnelName,
     funnelSlug: order.funnelSlug,
     productName: order.productName,
@@ -326,20 +356,40 @@ export async function submitOrderTripleSave(
   order: Order,
   sessionId = ''
 ): Promise<Order> {
-  // Save Layer 1 & 2: Primary + Redundant Backup localStorage + sessionStorage
   const existing = getOrders().filter((o) => o.id !== order.id);
-  const initialOrder: Order = {
+
+  // Strict Nawris-ready pre-check BEFORE remote dispatch
+  const validation = validateOrderForNawris(order, existing);
+
+  const preparedOrder: Order = {
     ...order,
+    phone: validation.normalizedPhone,
+    city: validation.wilaya || order.city,
+    wilaya: validation.wilaya,
+    wilayaCode: validation.wilayaCode,
+    commune: validation.commune,
+    address: validation.fullAddress,
+    nawrisSku: validation.sku,
+    clientCode: validation.clientCode,
+    nawrisReady: validation.ready,
+    nawrisErrors: validation.errors,
     sheetUrl: funnel.sheetUrl.trim(),
-    syncStatus: 'queued',
+    syncStatus: validation.ready ? 'queued' : 'needs_fix',
     erpSynced: false,
   };
-  saveOrdersDual([initialOrder, ...existing]);
-  safeSetSessionItem(`fb_last_order_${funnel.slug}`, JSON.stringify(initialOrder));
+
+  // Save Layer 1 & 2: Primary + Redundant Backup localStorage + sessionStorage
+  saveOrdersDual([preparedOrder, ...existing]);
+  safeSetSessionItem(`fb_last_order_${funnel.slug}`, JSON.stringify(preparedOrder));
+
+  // If order fails Nawris rules, DO NOT send to ERP/Nawris — keep in /orders for Fix!
+  if (!validation.ready) {
+    return preparedOrder;
+  }
 
   // Save Layer 3: Arencia ERP (Primary API + Backup Sheet + Iframe) + optional custom funnel Sheet
-  const erpPayload = toErpOrderPayload(initialOrder, sessionId);
-  const postPayload = buildOrderPayload(initialOrder);
+  const erpPayload = toErpOrderPayload(preparedOrder, sessionId);
+  const postPayload = buildOrderPayload(preparedOrder);
   const { erpOk, customSheetOk } = await dispatchToArenciaErp(
     erpPayload,
     funnel.sheetUrl,
@@ -348,7 +398,7 @@ export async function submitOrderTripleSave(
 
   const ok = erpOk && customSheetOk;
   const finalOrder: Order = {
-    ...initialOrder,
+    ...preparedOrder,
     syncStatus: ok ? 'synced' : 'queued',
     erpSynced: erpOk,
   };
@@ -371,12 +421,87 @@ export async function submitOrderTripleSave(
   return finalOrder;
 }
 
+export async function fixAndResyncOrder(
+  orderId: string,
+  patch: Partial<Order>
+): Promise<Order | null> {
+  const orders = getOrders();
+  const target = orders.find((o) => o.id === orderId);
+  if (!target) return null;
+
+  const others = orders.filter((o) => o.id !== orderId);
+  const merged: Order = { ...target, ...patch };
+  const validation = validateOrderForNawris(merged, others);
+
+  const updatedOrder: Order = {
+    ...merged,
+    phone: validation.normalizedPhone,
+    city: validation.wilaya || merged.city,
+    wilaya: validation.wilaya,
+    wilayaCode: validation.wilayaCode,
+    commune: validation.commune,
+    address: validation.fullAddress,
+    nawrisSku: validation.sku,
+    clientCode: validation.clientCode,
+    nawrisReady: validation.ready,
+    nawrisErrors: validation.errors,
+    syncStatus: validation.ready ? 'queued' : 'needs_fix',
+    erpSynced: false,
+  };
+
+  saveOrdersDual(orders.map((o) => (o.id === orderId ? updatedOrder : o)));
+
+  if (!validation.ready) {
+    return updatedOrder;
+  }
+
+  const erpPayload = toErpOrderPayload(updatedOrder);
+  const postPayload = buildOrderPayload(updatedOrder);
+  const { erpOk, customSheetOk } = await dispatchToArenciaErp(
+    erpPayload,
+    updatedOrder.sheetUrl,
+    postPayload
+  );
+  const ok = erpOk && customSheetOk;
+
+  const finalOrder: Order = {
+    ...updatedOrder,
+    syncStatus: ok ? 'synced' : 'queued',
+    erpSynced: erpOk,
+  };
+  saveOrdersDual(getOrders().map((o) => (o.id === orderId ? finalOrder : o)));
+  return finalOrder;
+}
+
 export async function retrySingleOrderSync(orderId: string): Promise<boolean> {
   const orders = getOrders();
   const target = orders.find((o) => o.id === orderId);
   if (!target) return false;
 
-  const erpPayload = toErpOrderPayload(target);
+  const others = orders.filter((o) => o.id !== orderId);
+  const validation = validateOrderForNawris(target, others);
+  if (!validation.ready) {
+    const flagged: Order = {
+      ...target,
+      nawrisReady: false,
+      nawrisErrors: validation.errors,
+      syncStatus: 'needs_fix',
+    };
+    saveOrdersDual(orders.map((o) => (o.id === orderId ? flagged : o)));
+    return false;
+  }
+
+  const erpPayload = toErpOrderPayload({
+    ...target,
+    phone: validation.normalizedPhone,
+    wilaya: validation.wilaya,
+    wilayaCode: validation.wilayaCode,
+    commune: validation.commune,
+    address: validation.fullAddress,
+    nawrisSku: validation.sku,
+    clientCode: validation.clientCode,
+    nawrisReady: true,
+  });
   const { erpOk, customSheetOk } = await dispatchToArenciaErp(
     erpPayload,
     target.sheetUrl,
@@ -386,7 +511,15 @@ export async function retrySingleOrderSync(orderId: string): Promise<boolean> {
 
   if (ok) {
     const updated = orders.map((o) =>
-      o.id === orderId ? { ...o, syncStatus: 'synced' as const, erpSynced: true } : o
+      o.id === orderId
+        ? {
+            ...o,
+            syncStatus: 'synced' as const,
+            erpSynced: true,
+            nawrisReady: true,
+            nawrisErrors: [],
+          }
+        : o
     );
     saveOrdersDual(updated);
     setPendingQueue(getPendingQueue().filter((q) => q.orderId !== orderId));
@@ -403,6 +536,10 @@ export async function retryPendingSheetSyncs(): Promise<number> {
   const syncedOrderIds = new Set<string>();
 
   for (const item of queue) {
+    if (item.erpPayload && !item.erpPayload.nawrisReady) {
+      continue;
+    }
+
     let ok = true;
     if (item.erpPayload) {
       const res = await dispatchToArenciaErp(item.erpPayload, item.sheetUrl, item.payload);

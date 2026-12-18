@@ -70,13 +70,15 @@ export interface Funnel {
   faqs: FaqItem[];
   thankYouTitle: string;
   thankYouSubtitle: string;
+  nawrisSku?: string;
+  nawrisClientCode?: string;
   createdAt: string;
   updatedAt: string;
 }
 
 export type OrderStatus = 'new' | 'confirmed' | 'shipping' | 'delivered' | 'cancelled';
 
-export type OrderSyncStatus = 'synced' | 'queued' | 'no_sheet';
+export type OrderSyncStatus = 'synced' | 'queued' | 'needs_fix' | 'no_sheet';
 
 export interface Order {
   id: string;
@@ -87,6 +89,16 @@ export interface Order {
   customerName: string;
   phone: string;
   city: string;
+  address?: string;
+  streetAddress?: string;
+  wilaya?: string;
+  wilayaCode?: string;
+  commune?: string;
+  clientCode?: string;
+  note?: string;
+  nawrisSku?: string;
+  nawrisReady?: boolean;
+  nawrisErrors?: string[];
   quantity: number;
   unitPrice: number;
   orderBumpIncluded: boolean;
