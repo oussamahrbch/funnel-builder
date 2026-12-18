@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import type { Funnel, Order, PartialOrderDraft } from '../../types/funnel';
 import { formatPrice, generateId, isFacebookInAppBrowser } from '../../utils/format';
+import { normalizePhoneDigits } from '../../utils/attribution';
 import { submitOrderTripleSave } from '../../utils/orderSync';
 import { markAbandonedCartConverted } from '../../utils/abandonedCart';
 import { trackPixelEvent } from '../../utils/pixel';
@@ -24,6 +25,7 @@ interface OrderFormProps {
   onOrderSubmitted: (order: Order) => void;
   onDraftChange?: (draft: PartialOrderDraft) => void;
   previewMode?: boolean;
+  orderMode?: 'funnel' | 'store';
 }
 
 export function OrderForm({
@@ -33,6 +35,7 @@ export function OrderForm({
   onOrderSubmitted,
   onDraftChange,
   previewMode = false,
+  orderMode = 'funnel',
 }: OrderFormProps) {
   const [customerName, setCustomerName] = useState('');
   const [phone, setPhone] = useState('');
@@ -93,7 +96,7 @@ export function OrderForm({
       setErrorMsg('يرجى إدخال الاسم الكامل بشكل صحيح.');
       return;
     }
-    if (telephone.enabled && telephone.required && phone.replace(/\D/g, '').length < 8) {
+    if (telephone.enabled && telephone.required && normalizePhoneDigits(phone).replace(/\D/g, '').length < 8) {
       setErrorMsg('يرجى إدخال رقم هاتف صحيح للتواصل وتأكيد الطلب.');
       return;
     }
@@ -112,7 +115,7 @@ export function OrderForm({
         funnelSlug: funnel.slug,
         productName: funnel.productName,
         customerName: customerName.trim() || 'عميل',
-        phone: phone.trim() || 'غير محدد',
+        phone: normalizePhoneDigits(phone) || phone.trim() || 'غير محدد',
         city: city.trim() || 'غير محددة',
         quantity,
         unitPrice,
@@ -122,13 +125,14 @@ export function OrderForm({
         total,
         currency: funnel.currency,
         status: 'new',
-        syncStatus: funnel.sheetUrl ? 'queued' : 'no_sheet',
+        syncStatus: 'queued',
         sheetUrl: funnel.sheetUrl,
         createdAt: new Date().toISOString(),
         source: isFacebookInAppBrowser() ? 'facebook_inapp' : 'web',
+        orderMode,
       };
 
-      const savedOrder = await submitOrderTripleSave(funnel, order);
+      const savedOrder = await submitOrderTripleSave(funnel, order, sessionId);
       markAbandonedCartConverted(funnel.id, sessionId);
 
       trackPixelEvent(

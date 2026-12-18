@@ -5,10 +5,13 @@ import { BuilderPage } from './pages/BuilderPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { OrdersPage } from './pages/OrdersPage';
 import { PublicFunnelPage } from './pages/PublicFunnelPage';
+import { StoreModePage } from './pages/StoreModePage';
+import { captureAttribution } from './utils/attribution';
 import { retryPendingSheetSyncs } from './utils/orderSync';
 
 export function App() {
   useEffect(() => {
+    captureAttribution();
     retryPendingSheetSyncs().catch(() => {});
   }, []);
 
@@ -20,6 +23,7 @@ export function App() {
           <Route path="/builder" element={<BuilderPage />} />
           <Route path="/builder/:id" element={<BuilderPage />} />
           <Route path="/funnel/:slug" element={<PublicFunnelPage />} />
+          <Route path="/store" element={<StoreModePage />} />
           <Route path="/orders" element={<OrdersPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

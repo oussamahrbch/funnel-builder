@@ -1,13 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
+  ExternalLink,
   LayoutDashboard,
   PlusCircle,
   ShoppingBag,
   Sparkles,
+  Store,
   Menu,
   X,
 } from 'lucide-react';
+import { ARENCIA_ERP } from '../config/erp';
 import { getOrders } from '../utils/storage';
 import { isToday } from '../utils/format';
 
@@ -38,6 +41,12 @@ export function AdminLayout({ children, headerRight }: AdminLayoutProps) {
       label: 'بناء فانيل',
       icon: PlusCircle,
       active: location.pathname.startsWith('/builder'),
+    },
+    {
+      to: '/store',
+      label: 'المتجر',
+      icon: Store,
+      active: location.pathname === '/store',
     },
     {
       to: '/orders',
@@ -94,6 +103,16 @@ export function AdminLayout({ children, headerRight }: AdminLayoutProps) {
           </div>
 
           <div className="flex items-center gap-2">
+            <a
+              href={ARENCIA_ERP.adminErpUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-extrabold text-amber-900 hover:bg-amber-100"
+              title="فتح لوحة Arencia ERP"
+            >
+              <ExternalLink className="h-3.5 w-3.5" />
+              <span>ERP</span>
+            </a>
             {headerRight}
             <button
               type="button"

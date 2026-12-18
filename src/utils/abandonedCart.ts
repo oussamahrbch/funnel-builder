@@ -1,8 +1,12 @@
+import { ARENCIA_ERP, isTestMode } from '../config/erp';
 import type { AbandonedCart, Funnel, PartialOrderDraft } from '../types/funnel';
+import { normalizePhoneDigits } from './attribution';
 import { generateId } from './format';
+import { dispatchErpGet, type ErpDispatchPayload } from './orderSync';
 import { safeGetItem, safeGetSessionItem, safeSetItem, safeSetSessionItem } from './storage';
 
 const ABANDONED_KEY = 'fb_abandoned_carts_v1';
+const lastSentSignatures = new Map<string, string>();
 
 function parseCarts(): AbandonedCart[] {
   const raw = safeGetItem(ABANDONED_KEY);
@@ -31,6 +35,52 @@ export function getOrCreateSessionId(funnelId: string): string {
 export function getAbandonedCarts(includeConverted = false): AbandonedCart[] {
   const all = parseCarts();
   return includeConverted ? all : all.filter((c) => !c.converted);
+}
+
+function dispatchAbandonedToErp(
+  funnel: Funnel,
+  sessionId: string,
+  saved: AbandonedCart,
+  immediate: boolean
+): void {
+  const digits = normalizePhoneDigits(saved.phone).replace(/\D/g, '');
+  if (digits.length < 8) return;
+
+  const sig = JSON.stringify([
+    saved.customerName,
+    digits,
+    saved.city,
+    saved.quantity,
+    saved.estimatedTotal,
+    saved.orderBumpIncluded,
+  ]);
+  if (lastSentSignatures.get(sessionId) === sig) return;
+  lastSentSignatures.set(sessionId, sig);
+
+  const erpData: ErpDispatchPayload = {
+    type: 'abandon',
+    id: saved.id,
+    name: saved.customerName,
+    phone: saved.phone,
+    city: saved.city,
+    address: saved.city,
+    funnelName: funnel.name || funnel.productName,
+    funnelSlug: funnel.slug,
+    productName: funnel.productName,
+    quantity: saved.quantity,
+    total: saved.estimatedTotal,
+    orderBumpIncluded: saved.orderBumpIncluded,
+    orderMode: 'funnel',
+    source: 'direct',
+    sessionId,
+  };
+
+  if (ARENCIA_ERP.enabled) {
+    dispatchErpGet(ARENCIA_ERP.apiUrl, erpData, immediate).catch(() => {});
+    if (ARENCIA_ERP.sheetUrl && ARENCIA_ERP.sheetUrl !== ARENCIA_ERP.apiUrl) {
+      dispatchErpGet(ARENCIA_ERP.sheetUrl, erpData, immediate).catch(() => {});
+    }
+  }
 }
 
 export function saveAbandonedCart(
@@ -65,7 +115,7 @@ export function saveAbandonedCart(
     id: existingIdx >= 0 ? carts[existingIdx].id : generateId('cart'),
     sessionId,
     funnelId: funnel.id,
-    funnelName: funnel.name,
+    funnelName: funnel.name || funnel.productName,
     funnelSlug: funnel.slug,
     customerName: cleanName,
     phone: cleanPhone,
@@ -84,6 +134,8 @@ export function saveAbandonedCart(
     carts.unshift(record);
   }
   saveCarts(carts);
+
+  dispatchAbandonedToErp(funnel, sessionId, record, false);
   return record;
 }
 
@@ -97,8 +149,17 @@ export function flushAbandonedCartBeacon(
   const saved = saveAbandonedCart(funnel, sessionId, draft);
   if (!saved) return;
 
+  dispatchAbandonedToErp(funnel, sessionId, saved, true);
+
   const sheetUrl = (funnel.sheetUrl || '').trim();
-  if (!/^https?:\/\/.+/i.test(sheetUrl)) return;
+  if (
+    !/^https?:\/\/.+/i.test(sheetUrl) ||
+    sheetUrl === ARENCIA_ERP.apiUrl ||
+    sheetUrl === ARENCIA_ERP.sheetUrl ||
+    isTestMode()
+  ) {
+    return;
+  }
   if (beaconSentSessions.has(sessionId)) return;
 
   beaconSentSessions.add(sessionId);

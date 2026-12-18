@@ -782,10 +782,13 @@ export function BuilderPage() {
                 </div>
 
                 <div>
+                  <div className="mb-3 rounded-xl border border-emerald-200 bg-emerald-50/80 px-3.5 py-2.5 text-xs font-bold text-emerald-900">
+                    ✅ جميع طلبات هذا الفانيل تُرسل تلقائياً إلى نظام Arencia ERP (Google Sheet / NN / Nawris) مع اسم الفانيل واسم المنتج، مع الحفاظ على Pixel و WhatsApp الخاصين بهذا الفانيل.
+                  </div>
                   <div className="mb-1.5 flex items-center justify-between gap-2">
                     <label className="flex items-center gap-1.5 text-xs font-extrabold text-slate-700">
                       <FileSpreadsheet className="h-4 w-4 text-emerald-700" />
-                      <span>رابط Google Sheet Apps Script URL</span>
+                      <span>رابط Google Sheet إضافي خاص بهذا الفانيل (اختياري)</span>
                     </label>
                     <button
                       type="button"

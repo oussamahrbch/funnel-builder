@@ -99,6 +99,8 @@ export interface Order {
   sheetUrl: string;
   createdAt: string;
   source: string;
+  erpSynced?: boolean;
+  orderMode?: 'funnel' | 'store';
 }
 
 export interface AbandonedCart {

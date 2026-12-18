@@ -3,6 +3,7 @@ import {
   CheckCircle2,
   Clock,
   Download,
+  ExternalLink,
   MessageCircle,
   RefreshCw,
   Search,
@@ -13,6 +14,7 @@ import {
 } from 'lucide-react';
 import { AdminLayout } from '../components/AdminLayout';
 import { useToast } from '../components/Toast';
+import { ARENCIA_ERP } from '../config/erp';
 import type { AbandonedCart, Funnel, Order, OrderStatus } from '../types/funnel';
 import {
   buildWhatsAppUrl,
@@ -187,9 +189,21 @@ export function OrdersPage() {
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-black text-slate-900">إدارة الطلبات والسلات المتروكة</h1>
-          <p className="mt-1 text-sm font-medium text-slate-600">
-            كل الطلبات الواردة من جميع الفانيلز مع حالة المزامنة مع Google Sheet.
-          </p>
+          <div className="mt-1.5 flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-extrabold text-emerald-800">
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              <span>متصل تلقائياً بـ Arencia ERP (Sheet / NN / Nawris)</span>
+            </span>
+            <a
+              href={ARENCIA_ERP.adminErpUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-extrabold text-amber-900 hover:bg-amber-100"
+            >
+              <ExternalLink className="h-3.5 w-3.5" />
+              <span>فتح admin.html ERP</span>
+            </a>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -322,7 +336,14 @@ export function OrdersPage() {
                       return (
                         <tr key={order.id} className="hover:bg-slate-50/70">
                           <td className="px-4 py-3.5">
-                            <div className="font-extrabold text-slate-900">{order.funnelName}</div>
+                            <div className="flex items-center gap-1.5">
+                              <span className="font-extrabold text-slate-900">{order.funnelName}</span>
+                              {order.orderMode === 'store' && (
+                                <span className="rounded-full bg-indigo-50 border border-indigo-200 px-2 py-0.5 text-[10px] font-extrabold text-indigo-800">
+                                  Store Mode
+                                </span>
+                              )}
+                            </div>
                             <div className="text-[11px] font-medium text-slate-500">
                               {order.productName} • الكمية: {order.quantity}
                             </div>
@@ -383,7 +404,7 @@ export function OrdersPage() {
                               {order.syncStatus === 'synced' ? (
                                 <span className="inline-flex items-center gap-1 text-emerald-700">
                                   <CheckCircle2 className="h-3.5 w-3.5" />
-                                  تمت المزامنة
+                                  تم الإرسال للـ ERP ✓
                                 </span>
                               ) : order.syncStatus === 'queued' ? (
                                 <button
