@@ -46,7 +46,14 @@ export type FunnelStatus = 'active' | 'draft';
 
 export type MediaMode = 'video_only' | 'images_only' | 'video_and_images';
 
-export type FunnelSectionId = 'media' | 'form' | 'benefits' | 'reviews' | 'faq' | 'related';
+export type FunnelSectionId =
+  | 'media'
+  | 'form'
+  | 'landing_images'
+  | 'benefits'
+  | 'reviews'
+  | 'faq'
+  | 'related';
 
 export interface BundlePricing {
   enabled?: boolean;
@@ -64,6 +71,7 @@ export interface Funnel {
   headline: string;
   subheadline: string;
   productPhotos: string[];
+  landingImages?: string[];
   videoUrl: string;
   mediaMode?: MediaMode;
   sectionOrder?: FunnelSectionId[];
@@ -100,6 +108,7 @@ export interface Product {
   name: string;
   slug: string;
   photos: string[];
+  landingImages?: string[];
   videoUrl: string;
   mediaMode?: MediaMode;
   price: number;

@@ -108,6 +108,60 @@ export async function compressImageFile(file: File, maxDim = 900, quality = 0.78
   });
 }
 
+/**
+ * Saves a tall/vertical landing-page image scaled by width only (preserving full height)
+ * inside IndexedDB so users can stack 10–30+ crisp Lightfunnels-style images without
+ * exceeding localStorage's 5MB limit.
+ */
+export async function saveUploadedLandingImage(
+  file: File,
+  maxWidth = 1200,
+  quality = 0.85
+): Promise<string> {
+  const blob = await new Promise<Blob>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('تعذر قراءة الصورة'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => resolve(file);
+      img.onload = () => {
+        const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(file);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        canvas.toBlob(
+          (out) => resolve(out || file),
+          'image/webp',
+          quality
+        );
+      };
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  });
+
+  try {
+    const key = `img-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const db = await openMediaDb();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      tx.objectStore(STORE_NAME).put(blob, key);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error || new Error('Failed to store image'));
+    });
+    return `${VIDEO_PREFIX}${key}`;
+  } catch {
+    // Fallback to data URL when IndexedDB is unavailable
+    return compressImageFile(file, 1000, 0.78);
+  }
+}
+
 async function compressVideoBestEffort(file: File): Promise<Blob | null> {
   if (typeof MediaRecorder === 'undefined') return null;
   const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp8')

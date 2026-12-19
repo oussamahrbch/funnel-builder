@@ -33,6 +33,7 @@ import {
   getPublicFunnelPath,
 } from '../../utils/format';
 import { getFunnels } from '../../utils/storage';
+import { SmartImage } from '../SmartImage';
 import { HeroVideo } from './HeroVideo';
 import { OrderForm } from './OrderForm';
 import { ThankYouView } from './ThankYouView';
@@ -287,6 +288,30 @@ export function FunnelView({
             </section>
           </div>
         );
+
+      case 'landing_images': {
+        const imgs = funnel.landingImages || [];
+        if (imgs.length === 0) return null;
+        return (
+          <section
+            key="landing_images"
+            data-section="landing_images"
+            className="w-full bg-white p-0 m-0"
+          >
+            <div className="flex flex-col gap-0 w-full">
+              {imgs.map((img, lIdx) => (
+                <SmartImage
+                  key={`${img.slice(0, 32)}-${lIdx}`}
+                  src={img}
+                  alt={`${funnel.productName} — ${lIdx + 1}`}
+                  fallback={FALLBACK_PRODUCT_SVG}
+                  className="block w-full h-auto"
+                />
+              ))}
+            </div>
+          </section>
+        );
+      }
 
       case 'benefits':
         return (

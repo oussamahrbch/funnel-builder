@@ -16,6 +16,7 @@ export const DEFAULT_MEDIA_MODE: MediaMode = 'video_and_images';
 export const DEFAULT_SECTION_ORDER: FunnelSectionId[] = [
   'media',
   'form',
+  'landing_images',
   'benefits',
   'reviews',
   'faq',
@@ -176,6 +177,7 @@ interface SeedSpec {
   productCost: number;
   deliveryCost: number;
   photos: string[];
+  landingImages?: string[];
   headline: string;
   subheadline: string;
   benefits?: BenefitItem[];
@@ -200,6 +202,10 @@ const REAL_PRODUCT_SPECS: SeedSpec[] = [
     productCost: 0,
     deliveryCost: 20,
     photos: [
+      'https://assets.lightfunnels.com/account-50645/images_library/916ce91a-7839-4f19-aaed-06e024dbaa8f.D6AJSjld27NQ5_2WdmHza.webp',
+      'https://assets.lightfunnels.com/account-50645/images_library/1abe34df-07fb-4185-94de-b06b055d07d6.1000025285.jpg',
+    ],
+    landingImages: [
       'https://assets.lightfunnels.com/account-50645/images_library/916ce91a-7839-4f19-aaed-06e024dbaa8f.D6AJSjld27NQ5_2WdmHza.webp',
       'https://assets.lightfunnels.com/account-50645/images_library/1abe34df-07fb-4185-94de-b06b055d07d6.1000025285.jpg',
     ],
@@ -230,6 +236,11 @@ const REAL_PRODUCT_SPECS: SeedSpec[] = [
       'https://assets.lightfunnels.com/account-50645/images_library/d49aab97-632c-4d4f-a833-11a7605faf1f.rJYSRXN_d6uSwMK5h0ibI.webp',
       'https://assets.lightfunnels.com/account-50645/images_library/13420e48-eb01-4e69-909b-d4fa29567616.yL7csp2jbrr0Xzyct0bVN.webp',
     ],
+    landingImages: [
+      'https://ayor-storage.storage.googleapis.com/storage/agents/results/free-design-generation/f92ea140-c4b2-480b-83ed-935f2b5ce98f.webp',
+      'https://assets.lightfunnels.com/account-50645/images_library/d49aab97-632c-4d4f-a833-11a7605faf1f.rJYSRXN_d6uSwMK5h0ibI.webp',
+      'https://assets.lightfunnels.com/account-50645/images_library/13420e48-eb01-4e69-909b-d4fa29567616.yL7csp2jbrr0Xzyct0bVN.webp',
+    ],
     headline: 'كريم بوتكس سم النحل لشد البشرة وإخفاء الخطوط الدقيقة',
     subheadline: 'تركيبة متطورة لشد الوجه وتجديد نضارة البشرة بشكل طبيعي مع توصيل مجاني.',
     bumpTitle: 'وفّري أكثر مع طلبك 🔥',
@@ -252,6 +263,10 @@ const REAL_PRODUCT_SPECS: SeedSpec[] = [
     deliveryCost: 20,
     photos: [
       'https://assets.lightfunnels.com/account-50645/images_library/5b455e8a-1431-4ac4-8c11-87000e6dd53e.1000027944.png',
+      'https://assets.lightfunnels.com/account-50645/images_library/8556f540-2fc3-46cc-a678-7e196cecfc70.1000028164.jpg',
+      'https://assets.lightfunnels.com/account-50645/images_library/f31b2a10-6584-457f-ad25-fc0cb303218c.1000027994.jpg',
+    ],
+    landingImages: [
       'https://assets.lightfunnels.com/account-50645/images_library/8556f540-2fc3-46cc-a678-7e196cecfc70.1000028164.jpg',
       'https://assets.lightfunnels.com/account-50645/images_library/f31b2a10-6584-457f-ad25-fc0cb303218c.1000027994.jpg',
     ],
@@ -281,6 +296,11 @@ const REAL_PRODUCT_SPECS: SeedSpec[] = [
       'https://assets.lightfunnels.com/account-50645/images_library/ade92f9c-d0e5-4b44-89f2-2cfeea58ab32.1000010144.jpg',
       'https://assets.lightfunnels.com/account-50645/images_library/9c8cabca-ba7c-4bb9-8e9a-2efef10e74a2.1000019211.png',
       'https://assets.lightfunnels.com/account-50645/images_library/953d3e30-d128-4828-ac34-5f778c4243bd.1000026184.png',
+    ],
+    landingImages: [
+      'https://assets.lightfunnels.com/account-50645/images_library/5e2101a5-3a19-4e4d-8c3e-75d940d5b247.1000018130.jpg',
+      'https://assets.lightfunnels.com/account-50645/images_library/ade92f9c-d0e5-4b44-89f2-2cfeea58ab32.1000010144.jpg',
+      'https://assets.lightfunnels.com/account-50645/images_library/9c8cabca-ba7c-4bb9-8e9a-2efef10e74a2.1000019211.png',
     ],
     headline: 'رتينال سيليماكس الأصلي لشد البشرة وتجديد الشباب',
     subheadline: 'يقلل المسام والخطوط الدقيقة ويعيد للبشرة نعومتها وإشراقتها مع توصيل مجاني.',
@@ -413,6 +433,7 @@ function buildSeedFromSpec(spec: SeedSpec): { product: Product; funnel: Funnel }
     name: spec.name,
     slug: spec.slug,
     photos: [...spec.photos],
+    landingImages: spec.landingImages ? [...spec.landingImages] : [],
     videoUrl: '',
     mediaMode: 'images_only',
     price: spec.price,
@@ -447,6 +468,7 @@ function buildSeedFromSpec(spec: SeedSpec): { product: Product; funnel: Funnel }
     headline: spec.headline,
     subheadline: spec.subheadline,
     productPhotos: [...spec.photos],
+    landingImages: spec.landingImages ? [...spec.landingImages] : [],
     videoUrl: '',
     mediaMode: 'images_only',
     sectionOrder: [...DEFAULT_SECTION_ORDER],
@@ -514,6 +536,7 @@ export function createFunnelFromProduct(product: Product): Funnel {
     headline: `${product.name} — عرض خاص لفترة محدودة`,
     subheadline: 'جودة عالية مضمونة • توصيل مجاني لباب منزلك والدفع عند الاستلام',
     productPhotos: [...product.photos],
+    landingImages: product.landingImages ? [...product.landingImages] : [],
     videoUrl: product.videoUrl,
     mediaMode: product.mediaMode || DEFAULT_MEDIA_MODE,
     price: Number(product.bundles?.price1 ?? product.price) || 0,
@@ -560,6 +583,7 @@ export function createBlankFunnel(): Funnel {
     headline: 'عرض خاص لفترة محدودة — اطلب الآن قبل نفاد الكمية',
     subheadline: 'جودة عالية وتجربة مضمونة مع توصيل مجاني سريع والدفع عند الاستلام',
     productPhotos: [],
+    landingImages: [],
     videoUrl: '',
     mediaMode: DEFAULT_MEDIA_MODE,
     sectionOrder: [...DEFAULT_SECTION_ORDER],

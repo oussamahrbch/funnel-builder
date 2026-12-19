@@ -33,6 +33,7 @@ import { createBlankFunnel, FALLBACK_PRODUCT_SVG } from '../data/demoFunnels';
 import type { Funnel } from '../types/funnel';
 import { calcDiscountPercent, getPublicFunnelPath, slugify } from '../utils/format';
 import { ArrowDown, ArrowUp, RotateCcw } from 'lucide-react';
+import { LandingImagesEditor } from '../components/LandingImagesEditor';
 import {
   DEFAULT_BACKGROUND_COLOR,
   DEFAULT_MEDIA_MODE,
@@ -66,6 +67,7 @@ const COLOR_PRESETS = [
 const SECTION_LABELS: Record<FunnelSectionId, string> = {
   media: 'الفيديو والصور (Video/Images)',
   form: 'استمارة الطلب (Order Form)',
+  landing_images: 'صور صفحة الهبوط (فوق بعض — Lightfunnels)',
   benefits: 'المميزات (Benefits)',
   reviews: 'آراء العملاء (Reviews)',
   faq: 'الأسئلة الشائعة (FAQ)',
@@ -571,6 +573,7 @@ export function BuilderPage() {
                         onClick={() =>
                           updateField('sectionOrder', [
                             'form',
+                            'landing_images',
                             'media',
                             'benefits',
                             'reviews',
@@ -632,6 +635,12 @@ export function BuilderPage() {
                     ))}
                   </div>
                 </div>
+
+                {/* Lightfunnels-style Vertical Stacked Landing Page Images */}
+                <LandingImagesEditor
+                  images={funnel.landingImages || []}
+                  onChange={(imgs) => updateField('landingImages', imgs)}
+                />
 
                 {/* Product Photos */}
                 <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">

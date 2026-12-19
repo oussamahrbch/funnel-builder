@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import { AdminLayout } from '../components/AdminLayout';
+import { LandingImagesEditor } from '../components/LandingImagesEditor';
 import { useToast } from '../components/Toast';
 import {
   NAWRIS_PRODUCT_SKU_MAP,
@@ -49,6 +50,7 @@ function createEmptyProduct(): Product {
     name: '',
     slug: '',
     photos: [],
+    landingImages: [],
     videoUrl: '',
     mediaMode: DEFAULT_MEDIA_MODE,
     price: 199,
@@ -396,6 +398,11 @@ export function ProductsPage() {
                         /funnel/{p.funnelSlug || p.slug}
                       </Link>
                     </div>
+                    {(p.landingImages?.length || 0) > 0 && (
+                      <div className="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-800">
+                        <span>🖼️ {p.landingImages?.length} صور صفحة هبوط (فوق بعض)</span>
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -894,6 +901,12 @@ export function ProductsPage() {
                   </div>
                 )}
               </div>
+
+              {/* Lightfunnels-style Vertical Stacked Landing Page Images */}
+              <LandingImagesEditor
+                images={draft.landingImages || []}
+                onChange={(imgs) => setDraft((prev) => ({ ...prev, landingImages: imgs }))}
+              />
             </div>
 
             <div className="flex justify-end gap-2 border-t border-slate-200 bg-slate-50 px-5 py-3">
