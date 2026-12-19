@@ -53,7 +53,7 @@ export function PublicFunnelPage() {
 
   useEffect(() => {
     if (!funnel) return;
-    document.title = `${funnel.productName} — ${funnel.name}`;
+    document.title = `${funnel.productName} — Skin Care`;
     initMetaPixel(funnel.metaPixelId);
     trackPixelEvent(funnel.metaPixelId, 'ViewContent', {
       content_name: funnel.productName,

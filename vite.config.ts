@@ -14,7 +14,7 @@ function githubPages404Plugin(base: string): Plugin {
 <html lang="ar" dir="rtl">
   <head>
     <meta charset="utf-8" />
-    <title>Funnel Builder</title>
+    <title>Skin Care</title>
     <script type="text/javascript">
       // Single Page Apps for GitHub Pages (MIT License)
       // https://github.com/rafgraph/spa-github-pages

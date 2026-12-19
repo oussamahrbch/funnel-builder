@@ -35,6 +35,7 @@ export function StoreModePage() {
   const [completedFunnel, setCompletedFunnel] = useState<Funnel | null>(null);
 
   useEffect(() => {
+    document.title = 'متجر Skin Care الرسمي';
     refreshCartFunnels();
     setFunnels(getFunnels().filter((f) => f.status === 'active'));
   }, [refreshCartFunnels]);
@@ -100,7 +101,7 @@ export function StoreModePage() {
           </div>
           <div>
             <h1 className="text-xl sm:text-2xl font-black text-slate-900">
-              المتجر الرسمي — Store
+              متجر Skin Care الرسمي
             </h1>
             <p className="text-xs sm:text-sm font-medium text-slate-600">
               اختر منتجاتك المفضلة وأضفها للسلة أو اطلبها مباشرة مع توصيل مجاني 100% والدفع عند الاستلام.

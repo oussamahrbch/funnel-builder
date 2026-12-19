@@ -1,0 +1,33 @@
+{
+  "name": "Skin Care",
+  "short_name": "Skin Care",
+  "description": "متجر Skin Care للعناية بالبشرة وإدارة الطلبات والفانيلز",
+  "start_url": "/funnel-builder/",
+  "scope": "/funnel-builder/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "dir": "rtl",
+  "lang": "ar",
+  "theme_color": "#5C3317",
+  "background_color": "#FFF6E8",
+  "icons": [
+    {
+      "src": "/funnel-builder/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/funnel-builder/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/funnel-builder/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
