@@ -1,5 +1,5 @@
-const CACHE_NAME = 'skincare-pwa-v1';
-const BASE = '/funnel-builder/';
+const CACHE_NAME = 'skincare-pwa-v2';
+const BASE = new URL('./', self.location.href).pathname;
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

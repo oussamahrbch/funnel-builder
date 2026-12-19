@@ -33,6 +33,7 @@ export function AdminLayout({ children, headerRight }: AdminLayoutProps) {
   const [todayOrdersCount, setTodayOrdersCount] = useState(0);
   const [installEvent, setInstallEvent] = useState<BeforeInstallPromptEvent | null>(null);
   const [isInstalled, setIsInstalled] = useState(false);
+  const isEmbedded = typeof window !== 'undefined' && window.self !== window.top;
 
   useEffect(() => {
     const orders = getOrders();
@@ -161,7 +162,7 @@ export function AdminLayout({ children, headerRight }: AdminLayoutProps) {
           </div>
 
           <div className="flex items-center gap-2">
-            {!isInstalled && (
+            {!isEmbedded && !isInstalled && (
               <button
                 type="button"
                 onClick={handleInstallClick}
@@ -173,16 +174,18 @@ export function AdminLayout({ children, headerRight }: AdminLayoutProps) {
                 <span>تثبيت التطبيق</span>
               </button>
             )}
-            <a
-              href={ARENCIA_ERP.adminErpUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-extrabold text-amber-900 hover:bg-amber-100"
-              title="فتح لوحة Arencia ERP"
-            >
-              <ExternalLink className="h-3.5 w-3.5" />
-              <span>ERP</span>
-            </a>
+            {!isEmbedded && (
+              <a
+                href={ARENCIA_ERP.adminErpUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-extrabold text-amber-900 hover:bg-amber-100"
+                title="فتح لوحة Arencia ERP"
+              >
+                <ExternalLink className="h-3.5 w-3.5" />
+                <span>ERP</span>
+              </a>
+            )}
             {headerRight}
             <button
               type="button"
@@ -223,31 +226,33 @@ export function AdminLayout({ children, headerRight }: AdminLayoutProps) {
                   </Link>
                 );
               })}
-              <div className="mt-2 pt-2 border-t border-slate-100 flex flex-col gap-1.5">
-                {!isInstalled && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMobileOpen(false);
-                      handleInstallClick();
-                    }}
-                    className="flex items-center justify-center gap-2 rounded-xl py-2.5 px-3 text-sm font-extrabold text-amber-100"
-                    style={{ backgroundColor: '#5C3317' }}
+              {!isEmbedded && (
+                <div className="mt-2 pt-2 border-t border-slate-100 flex flex-col gap-1.5">
+                  {!isInstalled && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMobileOpen(false);
+                        handleInstallClick();
+                      }}
+                      className="flex items-center justify-center gap-2 rounded-xl py-2.5 px-3 text-sm font-extrabold text-amber-100"
+                      style={{ backgroundColor: '#5C3317' }}
+                    >
+                      <Download className="h-4 w-4 text-amber-400" />
+                      <span>تثبيت تطبيق Skin Care</span>
+                    </button>
+                  )}
+                  <a
+                    href={ARENCIA_ERP.adminErpUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center justify-center gap-2 rounded-xl border border-amber-300 bg-amber-50 py-2.5 px-3 text-sm font-extrabold text-amber-900"
                   >
-                    <Download className="h-4 w-4 text-amber-400" />
-                    <span>تثبيت تطبيق Skin Care</span>
-                  </button>
-                )}
-                <a
-                  href={ARENCIA_ERP.adminErpUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center justify-center gap-2 rounded-xl border border-amber-300 bg-amber-50 py-2.5 px-3 text-sm font-extrabold text-amber-900"
-                >
-                  <ExternalLink className="h-4 w-4" />
-                  <span>فتح لوحة ERP</span>
-                </a>
-              </div>
+                    <ExternalLink className="h-4 w-4" />
+                    <span>فتح لوحة ERP</span>
+                  </a>
+                </div>
+              )}
             </nav>
           </div>
         )}
