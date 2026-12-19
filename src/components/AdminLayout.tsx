@@ -157,31 +157,6 @@ export function AdminLayout({ children, headerRight }: AdminLayoutProps) {
                   </Link>
                 );
               })}
-              <div className="mt-2 pt-2 border-t border-slate-100 flex flex-col gap-1.5">
-                {!isInstalled && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMobileOpen(false);
-                      handleInstallClick();
-                    }}
-                    className="flex items-center justify-center gap-2 rounded-xl py-2.5 px-3 text-sm font-extrabold text-amber-100"
-                    style={{ backgroundColor: '#5C3317' }}
-                  >
-                    <Download className="h-4 w-4 text-amber-400" />
-                    <span>تثبيت تطبيق Skin Care</span>
-                  </button>
-                )}
-                <a
-                  href={ARENCIA_ERP.adminErpUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center justify-center gap-2 rounded-xl border border-amber-300 bg-amber-50 py-2.5 px-3 text-sm font-extrabold text-amber-900"
-                >
-                  <ExternalLink className="h-4 w-4" />
-                  <span>فتح لوحة ERP</span>
-                </a>
-              </div>
             </nav>
           </div>
 
