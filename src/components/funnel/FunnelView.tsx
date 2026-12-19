@@ -152,38 +152,6 @@ export function FunnelView({
     }
   };
 
-  const renderFinalBottomForm = () => (
-    <section
-      className="border-t border-slate-200 px-4 py-7"
-      style={{ backgroundColor: `${primaryColor}0a` }}
-    >
-      <div className="mb-4 text-center">
-        <span
-          className="inline-block rounded-full px-3 py-1 text-xs font-extrabold text-white"
-          style={{ backgroundColor: secondaryColor }}
-        >
-          الكمية محدودة • اطلب الآن
-        </span>
-        <h2 className="mt-2 text-xl font-black text-slate-900">
-          احجز طلبك الآن قبل انتهاء العرض
-        </h2>
-      </div>
-
-      <OrderForm
-        funnel={{
-          ...funnel,
-          primaryColor,
-          secondaryColor,
-        }}
-        instanceId="bottom"
-        sessionId={sessionId}
-        onOrderSubmitted={handleOrder}
-        onDraftChange={onDraftChange}
-        previewMode={previewMode}
-      />
-    </section>
-  );
-
   const renderHeadlineAndPrice = () => (
     <section className="px-4 pt-5 pb-4" key="headline-price">
       <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 border border-amber-200 px-3 py-1 text-xs font-extrabold text-amber-800 mb-3">
@@ -594,21 +562,8 @@ export function FunnelView({
           </div>
         </div>
 
-        {/* Dynamic Sections Based on Builder Section Order */}
-        {sectionOrder.map((secId, idx) => (
-          <React.Fragment key={secId}>
-            {secId === 'related' &&
-              idx === sectionOrder.length - 1 &&
-              sectionOrder[idx - 1] !== 'form' &&
-              renderFinalBottomForm()}
-            {renderSection(secId, idx)}
-          </React.Fragment>
-        ))}
-
-        {/* If 'related' wasn't last and 'form' wasn't last, append Final Bottom Form here */}
-        {sectionOrder[sectionOrder.length - 1] !== 'related' &&
-          sectionOrder[sectionOrder.length - 1] !== 'form' &&
-          renderFinalBottomForm()}
+        {/* Dynamic Sections Based on Builder Section Order (Single Order Form) */}
+        {sectionOrder.map((secId, idx) => renderSection(secId, idx))}
 
         {/* Minimal Footer */}
         <footer className="border-t border-slate-200 bg-slate-900 px-4 py-5 text-center text-xs text-slate-300">
