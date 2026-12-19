@@ -12,7 +12,7 @@ const KEYS = {
   SEEDED: 'fb_seeded_v1',
   PRODUCTS: 'fb_products_v1',
   PRODUCTS_SEEDED: 'fb_products_seeded_v1',
-  REAL_CATALOG_V3: 'fb_real_catalog_v4',
+  REAL_CATALOG_V3: 'fb_real_catalog_v5',
   ORDERS: 'fb_orders_v1',
   ORDERS_BACKUP: 'fb_orders_backup_v1',
 };

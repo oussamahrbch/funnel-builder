@@ -143,7 +143,7 @@ export function StoreModePage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {funnels.map((funnel) => {
+          {funnels.map((funnel, fIdx) => {
             const cover = funnel.productPhotos[0] || FALLBACK_PRODUCT_SVG;
             const displayPrice = Number(funnel.bundles?.price1 ?? funnel.price) || 0;
             const discount = calcDiscountPercent(displayPrice, funnel.oldPrice);
@@ -159,6 +159,9 @@ export function StoreModePage() {
                       <img
                         src={cover}
                         alt={funnel.productName}
+                        loading={fIdx < 2 ? 'eager' : 'lazy'}
+                        decoding="async"
+                        fetchPriority={fIdx === 0 ? 'high' : undefined}
                         onError={(e) => {
                           e.currentTarget.src = FALLBACK_PRODUCT_SVG;
                         }}

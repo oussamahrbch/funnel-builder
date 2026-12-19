@@ -481,6 +481,8 @@ export function FunnelView({
                         <img
                           src={img}
                           alt={item.productName}
+                          loading="lazy"
+                          decoding="async"
                           onError={(e) => {
                             e.currentTarget.src = FALLBACK_PRODUCT_SVG;
                           }}

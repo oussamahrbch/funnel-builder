@@ -187,6 +187,9 @@ export function HeroVideo({
           <img
             src={currentPhoto}
             alt={productName}
+            loading="eager"
+            decoding="async"
+            fetchPriority="high"
             onError={(e) => {
               e.currentTarget.src = FALLBACK_PRODUCT_SVG;
             }}
@@ -239,6 +242,8 @@ export function HeroVideo({
                 <img
                   src={photo}
                   alt={`${productName} ${idx + 1}`}
+                  loading="lazy"
+                  decoding="async"
                   onError={(e) => {
                     e.currentTarget.src = FALLBACK_PRODUCT_SVG;
                   }}

@@ -7,6 +7,7 @@ interface SmartImageProps {
   className?: string;
   fallback?: string;
   loading?: 'lazy' | 'eager';
+  fetchPriority?: 'high' | 'low' | 'auto';
 }
 
 export function SmartImage({
@@ -15,6 +16,7 @@ export function SmartImage({
   className = '',
   fallback,
   loading = 'lazy',
+  fetchPriority,
 }: SmartImageProps) {
   const [resolved, setResolved] = useState<string>(() =>
     src && !src.startsWith('idb://') ? src : ''
@@ -60,6 +62,8 @@ export function SmartImage({
       src={resolved}
       alt={alt}
       loading={loading}
+      decoding="async"
+      fetchPriority={fetchPriority}
       className={className}
       onError={(e) => {
         if (fallback && e.currentTarget.src !== fallback) {

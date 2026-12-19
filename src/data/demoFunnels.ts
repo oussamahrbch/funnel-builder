@@ -25,6 +25,8 @@ export const DEFAULT_SECTION_ORDER: FunnelSectionId[] = [
 
 export const DEFAULT_PIXEL_ID = '917342296831476';
 export const DEFAULT_WHATSAPP = '218935824129';
+const pAsset = (rel: string): string => `${import.meta.env.BASE_URL || '/'}products/${rel}`;
+
 export const DEFAULT_CURRENCY = 'د.ل';
 
 export const FALLBACK_PRODUCT_SVG =
@@ -202,12 +204,12 @@ const REAL_PRODUCT_SPECS: SeedSpec[] = [
     productCost: 0,
     deliveryCost: 20,
     photos: [
-      'https://assets.lightfunnels.com/account-50645/images_library/916ce91a-7839-4f19-aaed-06e024dbaa8f.D6AJSjld27NQ5_2WdmHza.webp',
-      'https://assets.lightfunnels.com/account-50645/images_library/1abe34df-07fb-4185-94de-b06b055d07d6.1000025285.jpg',
+      pAsset('arencia-vita-c/1.webp'),
+      pAsset('arencia-vita-c/2.webp'),
     ],
     landingImages: [
-      'https://assets.lightfunnels.com/account-50645/images_library/916ce91a-7839-4f19-aaed-06e024dbaa8f.D6AJSjld27NQ5_2WdmHza.webp',
-      'https://assets.lightfunnels.com/account-50645/images_library/1abe34df-07fb-4185-94de-b06b055d07d6.1000025285.jpg',
+      pAsset('arencia-vita-c/1.webp'),
+      pAsset('arencia-vita-c/2.webp'),
     ],
     headline: 'سحر التبييض وبوستر الإشراقة — فيتامين C + جلوتاثيون',
     subheadline: 'تركيبة كورية مركّزة لتوحيد لون البشرة وتقليل التصبغات وترطيب عميق مع توصيل مجاني.',
@@ -230,16 +232,16 @@ const REAL_PRODUCT_SPECS: SeedSpec[] = [
     productCost: 0,
     deliveryCost: 20,
     photos: [
-      'https://assets.lightfunnels.com/account-50645/images_library/f6eca488-2a9d-464a-abcf-6309dd8f41a5.1000015327.jpg',
-      'https://assets.lightfunnels.com/account-50645/images_library/c4ab4e88-8daf-4e33-bba7-80ac56c17850.1000019492.jpg',
-      'https://assets.lightfunnels.com/account-50645/images_library/13dbd00f-716d-4295-82d9-1f31868e6d92.bopFEcjgRdM87zNNAba3F.webp',
-      'https://assets.lightfunnels.com/account-50645/images_library/d49aab97-632c-4d4f-a833-11a7605faf1f.rJYSRXN_d6uSwMK5h0ibI.webp',
-      'https://assets.lightfunnels.com/account-50645/images_library/13420e48-eb01-4e69-909b-d4fa29567616.yL7csp2jbrr0Xzyct0bVN.webp',
+      pAsset('botox-bee/1.webp'),
+      pAsset('botox-bee/2.webp'),
+      pAsset('botox-bee/3.webp'),
+      pAsset('botox-bee/4.webp'),
+      pAsset('botox-bee/5.webp'),
     ],
     landingImages: [
-      'https://ayor-storage.storage.googleapis.com/storage/agents/results/free-design-generation/f92ea140-c4b2-480b-83ed-935f2b5ce98f.webp',
-      'https://assets.lightfunnels.com/account-50645/images_library/d49aab97-632c-4d4f-a833-11a7605faf1f.rJYSRXN_d6uSwMK5h0ibI.webp',
-      'https://assets.lightfunnels.com/account-50645/images_library/13420e48-eb01-4e69-909b-d4fa29567616.yL7csp2jbrr0Xzyct0bVN.webp',
+      pAsset('botox-bee/6.webp'),
+      pAsset('botox-bee/4.webp'),
+      pAsset('botox-bee/5.webp'),
     ],
     headline: 'كريم بوتكس سم النحل لشد البشرة وإخفاء الخطوط الدقيقة',
     subheadline: 'تركيبة متطورة لشد الوجه وتجديد نضارة البشرة بشكل طبيعي مع توصيل مجاني.',
@@ -262,13 +264,13 @@ const REAL_PRODUCT_SPECS: SeedSpec[] = [
     productCost: 0,
     deliveryCost: 20,
     photos: [
-      'https://assets.lightfunnels.com/account-50645/images_library/5b455e8a-1431-4ac4-8c11-87000e6dd53e.1000027944.png',
-      'https://assets.lightfunnels.com/account-50645/images_library/8556f540-2fc3-46cc-a678-7e196cecfc70.1000028164.jpg',
-      'https://assets.lightfunnels.com/account-50645/images_library/f31b2a10-6584-457f-ad25-fc0cb303218c.1000027994.jpg',
+      pAsset('cicaplast-cream/1.webp'),
+      pAsset('cicaplast-cream/2.webp'),
+      pAsset('cicaplast-cream/3.webp'),
     ],
     landingImages: [
-      'https://assets.lightfunnels.com/account-50645/images_library/8556f540-2fc3-46cc-a678-7e196cecfc70.1000028164.jpg',
-      'https://assets.lightfunnels.com/account-50645/images_library/f31b2a10-6584-457f-ad25-fc0cb303218c.1000027994.jpg',
+      pAsset('cicaplast-cream/2.webp'),
+      pAsset('cicaplast-cream/3.webp'),
     ],
     headline: 'كريم سيكا لاروش المرمم والملطف للبشرة الحساسة',
     subheadline: 'ترميم فوري وتهدئة عميقة للاحمرار وجفاف البشرة لجميع أفراد العائلة مع توصيل مجاني.',
@@ -291,16 +293,16 @@ const REAL_PRODUCT_SPECS: SeedSpec[] = [
     productCost: 0,
     deliveryCost: 20,
     photos: [
-      'https://assets.lightfunnels.com/account-50645/images_library/abbe74b6-1edb-4e91-9924-d7dade2a9f31.1000010129.jpg',
-      'https://assets.lightfunnels.com/account-50645/images_library/5e2101a5-3a19-4e4d-8c3e-75d940d5b247.1000018130.jpg',
-      'https://assets.lightfunnels.com/account-50645/images_library/ade92f9c-d0e5-4b44-89f2-2cfeea58ab32.1000010144.jpg',
-      'https://assets.lightfunnels.com/account-50645/images_library/9c8cabca-ba7c-4bb9-8e9a-2efef10e74a2.1000019211.png',
-      'https://assets.lightfunnels.com/account-50645/images_library/953d3e30-d128-4828-ac34-5f778c4243bd.1000026184.png',
+      pAsset('retinal-celimax/1.webp'),
+      pAsset('retinal-celimax/2.webp'),
+      pAsset('retinal-celimax/3.webp'),
+      pAsset('retinal-celimax/4.webp'),
+      pAsset('retinal-celimax/5.webp'),
     ],
     landingImages: [
-      'https://assets.lightfunnels.com/account-50645/images_library/5e2101a5-3a19-4e4d-8c3e-75d940d5b247.1000018130.jpg',
-      'https://assets.lightfunnels.com/account-50645/images_library/ade92f9c-d0e5-4b44-89f2-2cfeea58ab32.1000010144.jpg',
-      'https://assets.lightfunnels.com/account-50645/images_library/9c8cabca-ba7c-4bb9-8e9a-2efef10e74a2.1000019211.png',
+      pAsset('retinal-celimax/2.webp'),
+      pAsset('retinal-celimax/3.webp'),
+      pAsset('retinal-celimax/4.webp'),
     ],
     headline: 'رتينال سيليماكس الأصلي لشد البشرة وتجديد الشباب',
     subheadline: 'يقلل المسام والخطوط الدقيقة ويعيد للبشرة نعومتها وإشراقتها مع توصيل مجاني.',
@@ -323,9 +325,9 @@ const REAL_PRODUCT_SPECS: SeedSpec[] = [
     productCost: 0,
     deliveryCost: 20,
     photos: [
-      'https://assets.lightfunnels.com/account-50645/images_library/69674f33-c466-4ba0-bebc-2056ce943a10.1000005974.png',
-      'https://assets.lightfunnels.com/account-50645/images_library/cfee9be2-547e-4a25-bcaf-f1bae7e90258.1000005991.jpg',
-      'https://assets.lightfunnels.com/account-50645/images_library/aa600a0a-a2e2-4aac-8a43-5cb8fd26dfe5.1000005973.png',
+      pAsset('phone-holder-3in1/1.webp'),
+      pAsset('phone-holder-3in1/2.webp'),
+      pAsset('phone-holder-3in1/3.webp'),
     ],
     headline: 'حامل الهاتف المتطور 3 في 1 — ثبات ومرونة مثالية',
     subheadline: 'تصميم عملي متعدد الاستخدامات للسيارة والمكتب والتصوير مع توصيل مجاني.',
@@ -368,11 +370,11 @@ const REAL_PRODUCT_SPECS: SeedSpec[] = [
     productCost: 0,
     deliveryCost: 20,
     photos: [
-      'https://assets.lightfunnels.com/account-50645/images_library/342f7c90-79db-44ca-ae94-3cdfd4b0490b.photo_5823543193578966965_y.jpg',
-      'https://assets.lightfunnels.com/account-50645/images_library/4df65775-8e0b-4114-8c67-6e683d28af87.16397.jpg',
-      'https://assets.lightfunnels.com/account-50645/images_library/441b2a25-14ac-4ca9-b920-3baf87ba3f85.16391.jpg',
-      'https://assets.lightfunnels.com/account-50645/images_library/3e698491-f591-4d91-8695-ec2dd3e7caa5.16398.jpg',
-      'https://assets.lightfunnels.com/account-50645/images_library/5a4eb58c-ad5f-48a6-86da-dd54ad58c28f.16390.jpg',
+      pAsset('height-insole-3layers/1.webp'),
+      pAsset('height-insole-3layers/2.webp'),
+      pAsset('height-insole-3layers/3.webp'),
+      pAsset('height-insole-3layers/4.webp'),
+      pAsset('height-insole-3layers/5.webp'),
     ],
     headline: 'كعب زيادة طول داخلي بـ 3 طبقات قابلة للتعديل (3 / 6 / 9 سم)',
     subheadline: 'وسادة مريحة لامتصاص الصدمات وقاعدة مانعة للانزلاق وقابلة للقص لتناسب مختلف المقاسات.',
@@ -415,8 +417,8 @@ const REAL_PRODUCT_SPECS: SeedSpec[] = [
     productCost: 0,
     deliveryCost: 20,
     photos: [
-      'https://assets.lightfunnels.com/account-50645/images_library/53aa96cf-5c6e-4e0c-b266-615e786557ed.1000016953.jpg',
-      'https://assets.lightfunnels.com/account-50645/images_library/bf0d92a9-8f9c-4b42-8ce0-47cd2ea9e8fc.kqKcSF9szkY4OBOWcE4_w.webp',
+      pAsset('face-lift-patches/1.webp'),
+      pAsset('face-lift-patches/2.webp'),
     ],
     headline: 'لاصقات شد الوجه والعينين لإطلالة مشدودة فوراً',
     subheadline: 'غير مرئية ومناسبة للمناسبات والاستخدام السريع (الكمية الحالية في النورس: 0 — نفد المخزون).',
