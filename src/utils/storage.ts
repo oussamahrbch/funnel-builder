@@ -12,7 +12,7 @@ const KEYS = {
   SEEDED: 'fb_seeded_v1',
   PRODUCTS: 'fb_products_v1',
   PRODUCTS_SEEDED: 'fb_products_seeded_v1',
-  REAL_CATALOG_V2: 'fb_real_catalog_v2',
+  REAL_CATALOG_V3: 'fb_real_catalog_v3',
   ORDERS: 'fb_orders_v1',
   ORDERS_BACKUP: 'fb_orders_backup_v1',
 };
@@ -74,10 +74,10 @@ function safeParseJson<T>(raw: string | null, fallback: T): T {
 }
 
 function ensureSeeded(): void {
-  const migrated = safeGetItem(KEYS.REAL_CATALOG_V2);
+  const migrated = safeGetItem(KEYS.REAL_CATALOG_V3);
   if (!migrated) {
     const seedSlugs = new Set(SEED_FUNNELS.map((f) => f.slug.toLowerCase()));
-    const oldDemoSlugs = new Set(['argan-royal-serum', 'gold-night-cream-2']);
+    const oldDemoSlugs = new Set(['argan-royal-serum', 'gold-night-cream', 'gold-night-cream-2']);
     const existingFunnels = safeParseJson<Funnel[]>(safeGetItem(KEYS.FUNNELS), []);
     const customFunnels = Array.isArray(existingFunnels)
       ? existingFunnels.filter(
@@ -96,7 +96,7 @@ function ensureSeeded(): void {
       : [];
     safeSetItem(KEYS.PRODUCTS, JSON.stringify([...SEED_PRODUCTS, ...customProducts]));
     safeSetItem(KEYS.PRODUCTS_SEEDED, '1');
-    safeSetItem(KEYS.REAL_CATALOG_V2, '1');
+    safeSetItem(KEYS.REAL_CATALOG_V3, '1');
     return;
   }
 
