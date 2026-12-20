@@ -82,7 +82,7 @@ const SKINCARE_REVIEWS: ReviewItem[] = [
     name: 'سارة الورفلي',
     city: 'بنغازي',
     rating: 5,
-    comment: 'أصلي وجودته عالية جداً، خفيف على البشرة ومناسب للاستخدام اليومي.',
+    comment: 'جودته عالية جداً، خفيف على البشرة ومناسب للاستخدام اليومي.',
     verified: true,
   },
   {
@@ -148,12 +148,6 @@ const SKINCARE_BENEFITS: BenefitItem[] = [
     icon: 'sparkles',
     title: 'نتائج ملحوظة ومضمونة',
     description: 'تركيبة فعّالة وعالية الجودة تمنحك فرقاً واضحاً من الاستخدامات الأولى.',
-  },
-  {
-    id: 'ben-2',
-    icon: 'shield',
-    title: 'منتج أصلي 100%',
-    description: 'مختار بعناية ومغلف بإحكام لضمان وصوله بحالة ممتازة.',
   },
   {
     id: 'ben-3',
@@ -332,7 +326,7 @@ const REAL_PRODUCT_SPECS: SeedSpec[] = [
       pAsset('retinal-celimax/3.webp'),
       pAsset('retinal-celimax/4.webp'),
     ],
-    headline: 'رتينال سيليماكس الأصلي لشد البشرة وتجديد الشباب',
+    headline: 'رتينال سيليماكس لشد البشرة وتجديد الشباب',
     subheadline: 'يقلل المسام والخطوط الدقيقة ويعيد للبشرة نعومتها وإشراقتها مع توصيل مجاني.',
     bumpTitle: 'عرض الثنائي المفضل 🔥',
     bumpText: 'أضيفي بوستر أرينسيا فيتامين C بـ 101 د.ل فقط',

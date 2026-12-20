@@ -14,6 +14,7 @@ const KEYS = {
   PRODUCTS_SEEDED: 'fb_products_seeded_v1',
   REAL_CATALOG_V3: 'fb_real_catalog_v5',
   ARENCIA_LP_V1: 'fb_arencia_lp_v1',
+  REMOVE_ASLI_V1: 'fb_remove_asli_v1',
   ORDERS: 'fb_orders_v1',
   ORDERS_BACKUP: 'fb_orders_backup_v1',
 };
@@ -99,6 +100,7 @@ function ensureSeeded(): void {
     safeSetItem(KEYS.PRODUCTS_SEEDED, '1');
     safeSetItem(KEYS.REAL_CATALOG_V3, '1');
     safeSetItem(KEYS.ARENCIA_LP_V1, '1');
+    safeSetItem(KEYS.REMOVE_ASLI_V1, '1');
     return;
   }
 
@@ -142,6 +144,32 @@ function ensureSeeded(): void {
     }
 
     safeSetItem(KEYS.ARENCIA_LP_V1, '1');
+  }
+
+  if (!safeGetItem(KEYS.REMOVE_ASLI_V1)) {
+    const existingFunnels = safeParseJson<Funnel[]>(safeGetItem(KEYS.FUNNELS), []);
+    if (Array.isArray(existingFunnels) && existingFunnels.length > 0) {
+      const cleanedFunnels = existingFunnels.map((f) => {
+        if (!f) return f;
+        const benefits = Array.isArray(f.benefits)
+          ? f.benefits.filter(
+              (b) => !b?.title?.includes('أصلي') && !b?.title?.includes('اصلي')
+            )
+          : f.benefits;
+        const reviews = Array.isArray(f.reviews)
+          ? f.reviews.map((r) =>
+              r && typeof r.comment === 'string'
+                ? { ...r, comment: r.comment.replace(/^أصلي\s+و/, '') }
+                : r
+            )
+          : f.reviews;
+        const headline =
+          typeof f.headline === 'string' ? f.headline.replace(/\s+الأصلي/g, '') : f.headline;
+        return { ...f, benefits, reviews, headline };
+      });
+      safeSetItem(KEYS.FUNNELS, JSON.stringify(cleanedFunnels));
+    }
+    safeSetItem(KEYS.REMOVE_ASLI_V1, '1');
   }
 
   const seeded = safeGetItem(KEYS.SEEDED);
