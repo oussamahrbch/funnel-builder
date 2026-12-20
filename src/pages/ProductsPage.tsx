@@ -581,7 +581,7 @@ export function ProductsPage() {
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 <div>
                   <label className="mb-1 block text-xs font-extrabold text-slate-700">
-                    سعر البيع للعميل (1 حبة) *
+                    سعر البيع للعميل (1 قطعة) *
                   </label>
                   <input
                     type="number"
@@ -688,7 +688,7 @@ export function ProductsPage() {
               <div className="rounded-2xl border border-amber-200 bg-amber-50/60 p-3.5 space-y-2.5">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-black text-slate-900">
-                    أسعار الباقات (Bundle Pricing: 1 / 3 / 4 حبات)
+                    أسعار الباقات (Bundle Pricing: 1 / 3 / 4 قطع)
                   </span>
                   <span className="text-[11px] font-bold text-amber-800">
                     يظهر تلقائياً في صفحة المنتج
@@ -697,7 +697,7 @@ export function ProductsPage() {
                 <div className="grid grid-cols-3 gap-2.5">
                   <div>
                     <label className="mb-1 block text-[11px] font-extrabold text-slate-700">
-                      1 حبة
+                      1 قطعة
                     </label>
                     <input
                       type="number"
@@ -722,7 +722,7 @@ export function ProductsPage() {
                   </div>
                   <div>
                     <label className="mb-1 block text-[11px] font-extrabold text-slate-700">
-                      3 حبات
+                      3 قطع
                     </label>
                     <input
                       type="number"
@@ -746,7 +746,7 @@ export function ProductsPage() {
                   </div>
                   <div>
                     <label className="mb-1 block text-[11px] font-extrabold text-slate-700">
-                      4 حبات
+                      4 قطع
                     </label>
                     <input
                       type="number"

@@ -777,7 +777,7 @@ export function BuilderPage() {
                   <div className="flex items-center justify-between">
                     <div>
                       <h3 className="text-xs font-black text-slate-900">
-                        أسعار الباقات (Bundle Pricing: 1 / 2 / 3 / 4 حبات)
+                        أسعار الباقات (Bundle Pricing: 1 / 2 / 3 / 4 قطع)
                       </h3>
                       <p className="text-[11px] font-medium text-slate-600">
                         يظهر للمشتري خيارات الباقات مع تحديث الكمية والمجموع تلقائياً
@@ -805,7 +805,7 @@ export function BuilderPage() {
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     <div>
-                      <label className="mb-1 block text-xs font-bold text-slate-700">سعر 1 حبة</label>
+                      <label className="mb-1 block text-xs font-bold text-slate-700">سعر 1 قطعة</label>
                       <input
                         type="number"
                         min={0}
@@ -829,7 +829,7 @@ export function BuilderPage() {
                       />
                     </div>
                     <div>
-                      <label className="mb-1 block text-xs font-bold text-slate-700">سعر 2 حبات (اختياري)</label>
+                      <label className="mb-1 block text-xs font-bold text-slate-700">سعر 2 قطع (اختياري)</label>
                       <input
                         type="number"
                         min={0}
@@ -849,7 +849,7 @@ export function BuilderPage() {
                       />
                     </div>
                     <div>
-                      <label className="mb-1 block text-xs font-bold text-slate-700">سعر 3 حبات</label>
+                      <label className="mb-1 block text-xs font-bold text-slate-700">سعر 3 قطع</label>
                       <input
                         type="number"
                         min={0}
@@ -868,7 +868,7 @@ export function BuilderPage() {
                       />
                     </div>
                     <div>
-                      <label className="mb-1 block text-xs font-bold text-slate-700">سعر 4 حبات</label>
+                      <label className="mb-1 block text-xs font-bold text-slate-700">سعر 4 قطع</label>
                       <input
                         type="number"
                         min={0}

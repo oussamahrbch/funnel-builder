@@ -501,7 +501,7 @@ export function OrdersPage() {
                               {order.productName} • الكمية: {order.quantity}
                               {order.bundleQty && (
                                 <span className="mr-1.5 inline-block rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-800">
-                                  باقة {order.bundleQty} حبات
+                                  باقة {order.bundleQty} قطع
                                 </span>
                               )}
                             </div>

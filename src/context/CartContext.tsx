@@ -414,7 +414,7 @@ export function CartDrawer() {
                             {item.funnel.productName}
                           </div>
                           <div className="text-xs font-bold" style={{ color: DEFAULT_PRIMARY_COLOR }}>
-                            {formatPrice(lineTotal, item.funnel.currency)} ({item.quantity} حبة)
+                            {formatPrice(lineTotal, item.funnel.currency)} ({item.quantity} قطعة)
                           </div>
                         </div>
                       </div>

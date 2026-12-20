@@ -105,15 +105,15 @@ export function OrderForm({
   const showBundles = funnel.bundles?.enabled !== false && price1 > 0;
   const bundleOptions = hasPrice2
     ? [
-        { qty: 1, label: '1 حبة', price: price1, tag: '' },
-        { qty: 2, label: '2 حبات', price: price2, tag: 'العرض أكثر إختيارا' },
-        { qty: 3, label: '3 حبات', price: price3, tag: '' },
-        { qty: 4, label: '4 حبات', price: price4, tag: 'أفضل توفير' },
+        { qty: 1, label: '1 قطعة', price: price1, tag: '' },
+        { qty: 2, label: '2 قطع', price: price2, tag: 'العرض أكثر إختيارا' },
+        { qty: 3, label: '3 قطع', price: price3, tag: '' },
+        { qty: 4, label: '4 قطع', price: price4, tag: 'أفضل توفير' },
       ]
     : [
-        { qty: 1, label: '1 حبة', price: price1, tag: '' },
-        { qty: 3, label: '3 حبات', price: price3, tag: 'الأكثر طلباً' },
-        { qty: 4, label: '4 حبات', price: price4, tag: 'أفضل توفير' },
+        { qty: 1, label: '1 قطعة', price: price1, tag: '' },
+        { qty: 3, label: '3 قطع', price: price3, tag: 'الأكثر طلباً' },
+        { qty: 4, label: '4 قطع', price: price4, tag: 'أفضل توفير' },
       ];
   const quickQuantities = hasPrice2 ? [1, 2, 3, 4] : [1, 3, 4];
 

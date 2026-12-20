@@ -18,6 +18,7 @@ const KEYS = {
   ARENCIA_DROP_LP7_V1: 'fb_arencia_drop_lp7_v1',
   ARENCIA_REVIEW_IMGS_V1: 'fb_arencia_review_imgs_v1',
   FORM_LABELS_EN_V1: 'fb_form_labels_en_v1',
+  QITAA_COPY_V1: 'fb_qitaa_copy_v1',
   ORDERS: 'fb_orders_v1',
   ORDERS_BACKUP: 'fb_orders_backup_v1',
 };
@@ -107,6 +108,7 @@ function ensureSeeded(): void {
     safeSetItem(KEYS.ARENCIA_DROP_LP7_V1, '1');
     safeSetItem(KEYS.ARENCIA_REVIEW_IMGS_V1, '1');
     safeSetItem(KEYS.FORM_LABELS_EN_V1, '1');
+    safeSetItem(KEYS.QITAA_COPY_V1, '1');
     return;
   }
 
@@ -284,6 +286,25 @@ function ensureSeeded(): void {
       safeSetItem(KEYS.FUNNELS, JSON.stringify(nextFunnels));
     }
     safeSetItem(KEYS.FORM_LABELS_EN_V1, '1');
+  }
+
+  if (!safeGetItem(KEYS.QITAA_COPY_V1)) {
+    const existingFunnels = safeParseJson<Funnel[]>(safeGetItem(KEYS.FUNNELS), []);
+    if (Array.isArray(existingFunnels) && existingFunnels.length > 0) {
+      const nextFunnels = existingFunnels.map((f) => {
+        if (!f || !Array.isArray(f.reviews)) return f;
+        return {
+          ...f,
+          reviews: f.reviews.map((r) =>
+            r && typeof r.comment === 'string'
+              ? { ...r, comment: r.comment.replace(/3 حبات/g, '3 قطع') }
+              : r
+          ),
+        };
+      });
+      safeSetItem(KEYS.FUNNELS, JSON.stringify(nextFunnels));
+    }
+    safeSetItem(KEYS.QITAA_COPY_V1, '1');
   }
 
   const seeded = safeGetItem(KEYS.SEEDED);
