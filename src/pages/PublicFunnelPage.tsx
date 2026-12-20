@@ -122,14 +122,14 @@ export function PublicFunnelPage() {
             عذراً، هذا الفانيل غير موجود
           </h1>
           <p className="mt-2 text-sm text-slate-600">
-            تأكد من صحة الرابط (<span dir="ltr">/funnel/{slug}</span>) أو عد إلى لوحة التحكم لإنشاء فانيل جديد.
+            تأكد من صحة الرابط أو عد إلى المتجر لتصفح جميع المنتجات.
           </p>
           <Link
             to="/"
             className="mt-6 inline-flex items-center gap-2 rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-extrabold text-white hover:bg-teal-800"
           >
             <Home className="h-4 w-4" />
-            <span>العودة للوحة التحكم</span>
+            <span>العودة للمتجر</span>
           </Link>
         </div>
       </div>

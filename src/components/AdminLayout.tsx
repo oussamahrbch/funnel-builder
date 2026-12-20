@@ -77,10 +77,10 @@ export function AdminLayout({ children, headerRight }: AdminLayoutProps) {
 
   const navItems = [
     {
-      to: '/',
+      to: '/admin',
       label: 'لوحة التحكم',
       icon: LayoutDashboard,
-      active: location.pathname === '/',
+      active: location.pathname === '/admin',
     },
     {
       to: '/products',
@@ -95,10 +95,10 @@ export function AdminLayout({ children, headerRight }: AdminLayoutProps) {
       active: location.pathname.startsWith('/builder'),
     },
     {
-      to: '/store',
+      to: '/',
       label: 'المتجر',
       icon: Store,
-      active: location.pathname === '/store',
+      active: location.pathname === '/' || location.pathname === '/store',
     },
     {
       to: '/orders',
@@ -114,7 +114,7 @@ export function AdminLayout({ children, headerRight }: AdminLayoutProps) {
       <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-6">
-            <Link to="/" className="flex items-center gap-2.5 group">
+            <Link to="/admin" className="flex items-center gap-2.5 group">
               <div
                 className="flex h-10 w-10 items-center justify-center rounded-xl text-sm font-black tracking-wide shadow-md transition group-hover:scale-105 border"
                 style={{

@@ -22,12 +22,13 @@ export function App() {
       <CartProvider>
         <BrowserRouter basename={import.meta.env.BASE_URL}>
           <Routes>
-            <Route path="/" element={<DashboardPage />} />
+            <Route path="/" element={<StoreModePage />} />
+            <Route path="/store" element={<StoreModePage />} />
+            <Route path="/admin" element={<DashboardPage />} />
             <Route path="/products" element={<ProductsPage />} />
             <Route path="/builder" element={<BuilderPage />} />
             <Route path="/builder/:id" element={<BuilderPage />} />
             <Route path="/funnel/:slug" element={<PublicFunnelPage />} />
-            <Route path="/store" element={<StoreModePage />} />
             <Route path="/orders" element={<OrdersPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

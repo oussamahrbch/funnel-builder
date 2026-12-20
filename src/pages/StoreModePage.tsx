@@ -2,14 +2,12 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ExternalLink,
-  ShoppingBag,
   ShoppingCart,
   Sparkles,
   Store,
   Truck,
   X,
 } from 'lucide-react';
-import { AdminLayout } from '../components/AdminLayout';
 import { OrderForm } from '../components/funnel/OrderForm';
 import { ThankYouView } from '../components/funnel/ThankYouView';
 import { useCart } from '../context/CartContext';
@@ -70,27 +68,48 @@ export function StoreModePage() {
   }
 
   return (
-    <AdminLayout
-      headerRight={
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setCartOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3 py-2 text-xs font-extrabold text-white hover:bg-slate-800"
-          >
-            <ShoppingCart className="h-4 w-4 text-amber-400" />
-            <span>السلة ({itemsCount})</span>
-          </button>
-          <Link
-            to="/orders"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-extrabold text-slate-700 hover:bg-slate-50"
-          >
-            <ShoppingBag className="h-4 w-4 text-teal-700" />
-            <span>الطلبات</span>
+    <div className="min-h-screen bg-[#FAF5EE] text-slate-900 flex flex-col">
+      <header className="sticky top-0 z-40 border-b border-amber-900/10 bg-white/95 backdrop-blur-md">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <Link to="/" className="flex items-center gap-2.5 group">
+            <div
+              className="flex h-10 w-10 items-center justify-center rounded-xl text-sm font-black tracking-wide shadow-md transition group-hover:scale-105 border"
+              style={{
+                background: 'linear-gradient(145deg, #6E3E1D, #221107)',
+                borderColor: 'rgba(201,162,39,0.65)',
+                color: '#E5C76B',
+              }}
+            >
+              SC
+            </div>
+            <div>
+              <div className="text-lg font-black tracking-tight text-slate-900 leading-none">
+                Skin Care
+              </div>
+              <div className="mt-1 text-[11px] font-medium text-slate-500 leading-none">
+                متجر العناية بالبشرة
+              </div>
+            </div>
           </Link>
+
+          <div className="flex items-center gap-2">
+            <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-3 py-1.5 text-xs font-extrabold text-white">
+              <Truck className="h-3.5 w-3.5" />
+              <span>توصيل مجاني</span>
+            </span>
+            <button
+              type="button"
+              onClick={() => setCartOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-extrabold text-white hover:bg-slate-800"
+            >
+              <ShoppingCart className="h-4 w-4 text-amber-400" />
+              <span>السلة ({itemsCount})</span>
+            </button>
+          </div>
         </div>
-      }
-    >
+      </header>
+
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6">
       <div className="mb-6 rounded-3xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
           <div
@@ -298,6 +317,10 @@ export function StoreModePage() {
           </div>
         </div>
       )}
-    </AdminLayout>
+      </main>
+      <footer className="border-t border-amber-900/10 bg-white/80 py-5 text-center text-xs font-semibold text-slate-500">
+        © {new Date().getFullYear()} Skin Care — التوصيل مجاني والدفع عند الاستلام
+      </footer>
+    </div>
   );
 }
