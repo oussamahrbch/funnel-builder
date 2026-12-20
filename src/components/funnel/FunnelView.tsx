@@ -222,6 +222,7 @@ export function FunnelView({
   const renderSection = (sectionId: FunnelSectionId, idx: number) => {
     switch (sectionId) {
       case 'media':
+        if (funnel.hideMediaSection && !isMediaFirst) return null;
         return (
           <div key="media" data-section="media">
             <HeroVideo

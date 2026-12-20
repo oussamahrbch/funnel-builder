@@ -737,6 +737,7 @@ export function BuilderPage() {
                           bundles: {
                             enabled: prev.bundles?.enabled ?? true,
                             price1: v,
+                            price2: prev.bundles?.price2,
                             price3: prev.bundles?.price3 ?? Math.round(v * 3 * 0.85),
                             price4: prev.bundles?.price4 ?? Math.round(v * 4 * 0.8),
                           },
@@ -776,7 +777,7 @@ export function BuilderPage() {
                   <div className="flex items-center justify-between">
                     <div>
                       <h3 className="text-xs font-black text-slate-900">
-                        أسعار الباقات (Bundle Pricing: 1 / 3 / 4 حبات)
+                        أسعار الباقات (Bundle Pricing: 1 / 2 / 3 / 4 حبات)
                       </h3>
                       <p className="text-[11px] font-medium text-slate-600">
                         يظهر للمشتري خيارات الباقات مع تحديث الكمية والمجموع تلقائياً
@@ -788,6 +789,7 @@ export function BuilderPage() {
                         updateField('bundles', {
                           enabled: !(funnel.bundles?.enabled ?? true),
                           price1: funnel.bundles?.price1 ?? funnel.price,
+                          price2: funnel.bundles?.price2,
                           price3: funnel.bundles?.price3 ?? Math.round(funnel.price * 3 * 0.85),
                           price4: funnel.bundles?.price4 ?? Math.round(funnel.price * 4 * 0.8),
                         })
@@ -801,7 +803,7 @@ export function BuilderPage() {
                       {(funnel.bundles?.enabled ?? true) ? 'مفعّل' : 'معطّل'}
                     </button>
                   </div>
-                  <div className="grid grid-cols-3 gap-3">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     <div>
                       <label className="mb-1 block text-xs font-bold text-slate-700">سعر 1 حبة</label>
                       <input
@@ -817,11 +819,32 @@ export function BuilderPage() {
                             bundles: {
                               enabled: prev.bundles?.enabled ?? true,
                               price1: v,
+                              price2: prev.bundles?.price2,
                               price3: prev.bundles?.price3 ?? Math.round(v * 3 * 0.85),
                               price4: prev.bundles?.price4 ?? Math.round(v * 4 * 0.8),
                             },
                           }));
                         }}
+                        className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-black outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-bold text-slate-700">سعر 2 حبات (اختياري)</label>
+                      <input
+                        type="number"
+                        min={0}
+                        step="any"
+                        placeholder="—"
+                        value={funnel.bundles?.price2 ?? ''}
+                        onChange={(e) =>
+                          updateField('bundles', {
+                            enabled: funnel.bundles?.enabled ?? true,
+                            price1: funnel.bundles?.price1 ?? funnel.price,
+                            price2: Number(e.target.value) || undefined,
+                            price3: funnel.bundles?.price3 ?? Math.round(funnel.price * 3 * 0.85),
+                            price4: funnel.bundles?.price4 ?? Math.round(funnel.price * 4 * 0.8),
+                          })
+                        }
                         className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-black outline-none"
                       />
                     </div>
@@ -836,6 +859,7 @@ export function BuilderPage() {
                           updateField('bundles', {
                             enabled: funnel.bundles?.enabled ?? true,
                             price1: funnel.bundles?.price1 ?? funnel.price,
+                            price2: funnel.bundles?.price2,
                             price3: Number(e.target.value) || 0,
                             price4: funnel.bundles?.price4 ?? Math.round(funnel.price * 4 * 0.8),
                           })
@@ -854,6 +878,7 @@ export function BuilderPage() {
                           updateField('bundles', {
                             enabled: funnel.bundles?.enabled ?? true,
                             price1: funnel.bundles?.price1 ?? funnel.price,
+                            price2: funnel.bundles?.price2,
                             price3: funnel.bundles?.price3 ?? Math.round(funnel.price * 3 * 0.85),
                             price4: Number(e.target.value) || 0,
                           })

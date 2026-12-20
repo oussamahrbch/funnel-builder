@@ -13,6 +13,7 @@ const KEYS = {
   PRODUCTS: 'fb_products_v1',
   PRODUCTS_SEEDED: 'fb_products_seeded_v1',
   REAL_CATALOG_V3: 'fb_real_catalog_v5',
+  ARENCIA_LP_V1: 'fb_arencia_lp_v1',
   ORDERS: 'fb_orders_v1',
   ORDERS_BACKUP: 'fb_orders_backup_v1',
 };
@@ -97,7 +98,50 @@ function ensureSeeded(): void {
     safeSetItem(KEYS.PRODUCTS, JSON.stringify([...SEED_PRODUCTS, ...customProducts]));
     safeSetItem(KEYS.PRODUCTS_SEEDED, '1');
     safeSetItem(KEYS.REAL_CATALOG_V3, '1');
+    safeSetItem(KEYS.ARENCIA_LP_V1, '1');
     return;
+  }
+
+  if (!safeGetItem(KEYS.ARENCIA_LP_V1)) {
+    const seedArenciaFunnel = SEED_FUNNELS.find(
+      (f) => f.id === 'funnel-arencia50' || f.slug.toLowerCase() === 'arencia-vita-c'
+    );
+    if (seedArenciaFunnel) {
+      const existingFunnels = safeParseJson<Funnel[]>(safeGetItem(KEYS.FUNNELS), []);
+      if (Array.isArray(existingFunnels) && existingFunnels.length > 0) {
+        let replaced = false;
+        const nextFunnels = existingFunnels.map((f) => {
+          if (f && (f.id === 'funnel-arencia50' || f.slug?.toLowerCase() === 'arencia-vita-c')) {
+            replaced = true;
+            return seedArenciaFunnel;
+          }
+          return f;
+        });
+        if (!replaced) nextFunnels.unshift(seedArenciaFunnel);
+        safeSetItem(KEYS.FUNNELS, JSON.stringify(nextFunnels));
+      }
+    }
+
+    const seedArenciaProduct = SEED_PRODUCTS.find(
+      (p) => p.id === 'prod-arencia50' || p.slug.toLowerCase() === 'arencia-vita-c'
+    );
+    if (seedArenciaProduct) {
+      const existingProducts = safeParseJson<Product[]>(safeGetItem(KEYS.PRODUCTS), []);
+      if (Array.isArray(existingProducts) && existingProducts.length > 0) {
+        let replaced = false;
+        const nextProducts = existingProducts.map((p) => {
+          if (p && (p.id === 'prod-arencia50' || p.slug?.toLowerCase() === 'arencia-vita-c')) {
+            replaced = true;
+            return seedArenciaProduct;
+          }
+          return p;
+        });
+        if (!replaced) nextProducts.unshift(seedArenciaProduct);
+        safeSetItem(KEYS.PRODUCTS, JSON.stringify(nextProducts));
+      }
+    }
+
+    safeSetItem(KEYS.ARENCIA_LP_V1, '1');
   }
 
   const seeded = safeGetItem(KEYS.SEEDED);

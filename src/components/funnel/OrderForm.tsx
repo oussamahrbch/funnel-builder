@@ -96,9 +96,24 @@ export function OrderForm({
   const primaryColor = funnel.primaryColor || DEFAULT_PRIMARY_COLOR;
   const secondaryColor = funnel.secondaryColor || DEFAULT_SECONDARY_COLOR;
   const price1 = Number(funnel.bundles?.price1 ?? funnel.price) || 0;
+  const price2 = Number(funnel.bundles?.price2) || 0;
   const price3 = Number(funnel.bundles?.price3) || Math.round(price1 * 3 * 0.85);
   const price4 = Number(funnel.bundles?.price4) || Math.round(price1 * 4 * 0.8);
+  const hasPrice2 = price2 > 0;
   const showBundles = funnel.bundles?.enabled !== false && price1 > 0;
+  const bundleOptions = hasPrice2
+    ? [
+        { qty: 1, label: '1 حبة', price: price1, tag: '' },
+        { qty: 2, label: '2 حبات', price: price2, tag: 'العرض أكثر إختيارا' },
+        { qty: 3, label: '3 حبات', price: price3, tag: '' },
+        { qty: 4, label: '4 حبات', price: price4, tag: 'أفضل توفير' },
+      ]
+    : [
+        { qty: 1, label: '1 حبة', price: price1, tag: '' },
+        { qty: 3, label: '3 حبات', price: price3, tag: 'الأكثر طلباً' },
+        { qty: 4, label: '4 حبات', price: price4, tag: 'أفضل توفير' },
+      ];
+  const quickQuantities = hasPrice2 ? [1, 2, 3, 4] : [1, 3, 4];
 
   const bumpPrice =
     funnel.orderBump.enabled && orderBumpIncluded ? Number(funnel.orderBump.price) || 0 : 0;
@@ -416,12 +431,8 @@ export function OrderForm({
               <Sparkles className="h-3.5 w-3.5" style={{ color: secondaryColor }} />
               <span>اختر الباقة المناسبة (توصيل مجاني):</span>
             </label>
-            <div className="grid grid-cols-3 gap-2">
-              {[
-                { qty: 1, label: '1 حبة', price: price1, tag: '' },
-                { qty: 3, label: '3 حبات', price: price3, tag: 'الأكثر طلباً' },
-                { qty: 4, label: '4 حبات', price: price4, tag: 'أفضل توفير' },
-              ].map((b) => {
+            <div className={`grid gap-2.5 ${hasPrice2 ? 'grid-cols-2' : 'grid-cols-3'}`}>
+              {bundleOptions.map((b) => {
                 const selected = quantity === b.qty;
                 const regular = price1 * b.qty;
                 const savings = b.qty > 1 && regular > b.price ? regular - b.price : 0;
@@ -505,7 +516,7 @@ export function OrderForm({
               </div>
 
               <div className="flex items-center gap-1.5">
-                {[1, 3, 4].map((q) => (
+                {quickQuantities.map((q) => (
                   <button
                     key={q}
                     type="button"

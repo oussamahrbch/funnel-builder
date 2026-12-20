@@ -58,6 +58,7 @@ export type FunnelSectionId =
 export interface BundlePricing {
   enabled?: boolean;
   price1: number;
+  price2?: number;
   price3: number;
   price4: number;
 }
@@ -74,6 +75,7 @@ export interface Funnel {
   landingImages?: string[];
   videoUrl: string;
   mediaMode?: MediaMode;
+  hideMediaSection?: boolean;
   sectionOrder?: FunnelSectionId[];
   price: number;
   oldPrice: number;

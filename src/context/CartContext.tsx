@@ -40,11 +40,13 @@ export interface CartItem {
 export function getBundleBaseTotal(funnel: Funnel, quantity: number): number {
   const qty = Math.max(1, Math.round(Number(quantity) || 1));
   const p1 = Number(funnel.bundles?.price1 ?? funnel.price) || 0;
+  const p2 = Number(funnel.bundles?.price2) || 0;
   const p3 = Number(funnel.bundles?.price3) || 0;
   const p4 = Number(funnel.bundles?.price4) || 0;
 
   if (funnel.bundles?.enabled !== false) {
     if (qty === 1 && p1 > 0) return p1;
+    if (qty === 2 && p2 > 0) return p2;
     if (qty === 3 && p3 > 0) return p3;
     if (qty === 4 && p4 > 0) return p4;
   }

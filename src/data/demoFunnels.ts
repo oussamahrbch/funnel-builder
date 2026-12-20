@@ -174,6 +174,7 @@ interface SeedSpec {
   stock: number;
   price: number;
   oldPrice: number;
+  bundle2?: number;
   bundle3: number;
   bundle4: number;
   productCost: number;
@@ -186,6 +187,12 @@ interface SeedSpec {
   bumpTitle?: string;
   bumpText?: string;
   bumpPrice?: number;
+  orderBumpEnabled?: boolean;
+  primaryColor?: string;
+  secondaryColor?: string;
+  backgroundColor?: string;
+  sectionOrder?: FunnelSectionId[];
+  hideMediaSection?: boolean;
   status?: 'active' | 'draft';
 }
 
@@ -199,7 +206,8 @@ const REAL_PRODUCT_SPECS: SeedSpec[] = [
     stock: 21,
     price: 189,
     oldPrice: 215,
-    bundle3: 437,
+    bundle2: 290,
+    bundle3: 436,
     bundle4: 575,
     productCost: 0,
     deliveryCost: 20,
@@ -208,11 +216,31 @@ const REAL_PRODUCT_SPECS: SeedSpec[] = [
       pAsset('arencia-vita-c/2.webp'),
     ],
     landingImages: [
-      pAsset('arencia-vita-c/1.webp'),
-      pAsset('arencia-vita-c/2.webp'),
+      pAsset('arencia-vita-c/lp-0.webp'),
+      pAsset('arencia-vita-c/lp-1.webp'),
+      pAsset('arencia-vita-c/lp-2.webp'),
+      pAsset('arencia-vita-c/lp-3.webp'),
+      pAsset('arencia-vita-c/lp-4.webp'),
+      pAsset('arencia-vita-c/lp-5.webp'),
+      pAsset('arencia-vita-c/lp-6.webp'),
+      pAsset('arencia-vita-c/lp-7.webp'),
     ],
-    headline: 'سحر التبييض وبوستر الإشراقة — فيتامين C + جلوتاثيون',
-    subheadline: 'تركيبة كورية مركّزة لتوحيد لون البشرة وتقليل التصبغات وترطيب عميق مع توصيل مجاني.',
+    headline: 'BOSTER ARENCIA VITA C',
+    subheadline: 'لطلب المنتج، يرجى إدخال معلوماتك هنا — توصيل مجاني والدفع عند الاستلام',
+    primaryColor: '#F7A21B',
+    secondaryColor: '#E08B0A',
+    backgroundColor: '#FBF6EF',
+    sectionOrder: [
+      'form',
+      'landing_images',
+      'benefits',
+      'reviews',
+      'faq',
+      'related',
+      'media',
+    ],
+    orderBumpEnabled: false,
+    hideMediaSection: true,
     bumpTitle: 'عرض حصري لمرة واحدة 🔥',
     bumpText: 'أضيفي علبة أرينسيا ثانية بخصم كبير بـ 101 د.ل فقط بدل 189 د.ل',
     bumpPrice: 101,
@@ -430,6 +458,10 @@ const REAL_PRODUCT_SPECS: SeedSpec[] = [
 ];
 
 function buildSeedFromSpec(spec: SeedSpec): { product: Product; funnel: Funnel } {
+  const primaryColor = spec.primaryColor ?? DEFAULT_PRIMARY_COLOR;
+  const secondaryColor = spec.secondaryColor ?? DEFAULT_SECONDARY_COLOR;
+  const backgroundColor = spec.backgroundColor ?? DEFAULT_BACKGROUND_COLOR;
+
   const product: Product = {
     id: spec.id,
     name: spec.name,
@@ -443,6 +475,7 @@ function buildSeedFromSpec(spec: SeedSpec): { product: Product; funnel: Funnel }
     bundles: {
       enabled: true,
       price1: spec.price,
+      ...(spec.bundle2 && spec.bundle2 > 0 ? { price2: spec.bundle2 } : {}),
       price3: spec.bundle3,
       price4: spec.bundle4,
     },
@@ -452,9 +485,9 @@ function buildSeedFromSpec(spec: SeedSpec): { product: Product; funnel: Funnel }
     productCost: spec.productCost,
     deliveryCost: spec.deliveryCost,
     profit: spec.price - spec.productCost - spec.deliveryCost,
-    primaryColor: DEFAULT_PRIMARY_COLOR,
-    secondaryColor: DEFAULT_SECONDARY_COLOR,
-    backgroundColor: DEFAULT_BACKGROUND_COLOR,
+    primaryColor,
+    secondaryColor,
+    backgroundColor,
     funnelId: spec.funnelId,
     funnelSlug: spec.slug,
     createdAt: NOW_ISO,
@@ -473,18 +506,20 @@ function buildSeedFromSpec(spec: SeedSpec): { product: Product; funnel: Funnel }
     landingImages: spec.landingImages ? [...spec.landingImages] : [],
     videoUrl: '',
     mediaMode: 'images_only',
-    sectionOrder: [...DEFAULT_SECTION_ORDER],
+    hideMediaSection: spec.hideMediaSection ?? false,
+    sectionOrder: spec.sectionOrder ? [...spec.sectionOrder] : [...DEFAULT_SECTION_ORDER],
     price: spec.price,
     oldPrice: spec.oldPrice,
     bundles: {
       enabled: true,
       price1: spec.price,
+      ...(spec.bundle2 && spec.bundle2 > 0 ? { price2: spec.bundle2 } : {}),
       price3: spec.bundle3,
       price4: spec.bundle4,
     },
     currency: DEFAULT_CURRENCY,
     orderBump: {
-      enabled: true,
+      enabled: spec.orderBumpEnabled ?? true,
       title: spec.bumpTitle || 'عرض خاص لمرة واحدة 🔥',
       text: spec.bumpText || 'أضف قطعة ثانية بتخفيض خاص مع طلبك الآن',
       price: spec.bumpPrice ?? 101,
@@ -495,9 +530,9 @@ function buildSeedFromSpec(spec: SeedSpec): { product: Product; funnel: Funnel }
     sheetUrl: '',
     whatsappNumber: DEFAULT_WHATSAPP,
     deliveryText: 'التوصيل مجاني لجميع مدن ليبيا خلال 24-48 ساعة • الدفع عند الاستلام',
-    primaryColor: DEFAULT_PRIMARY_COLOR,
-    secondaryColor: DEFAULT_SECONDARY_COLOR,
-    backgroundColor: DEFAULT_BACKGROUND_COLOR,
+    primaryColor,
+    secondaryColor,
+    backgroundColor,
     benefits: spec.benefits || SKINCARE_BENEFITS,
     reviews: SKINCARE_REVIEWS,
     faqs: DEFAULT_FAQS,
@@ -547,6 +582,9 @@ export function createFunnelFromProduct(product: Product): Funnel {
       ? {
           enabled: product.bundles.enabled ?? true,
           price1: Number(product.bundles.price1 ?? product.price) || 0,
+          ...(product.bundles.price2 && product.bundles.price2 > 0
+            ? { price2: Number(product.bundles.price2) }
+            : {}),
           price3: Number(product.bundles.price3) || Math.round((Number(product.price) || 0) * 3 * 0.77),
           price4: Number(product.bundles.price4) || Math.round((Number(product.price) || 0) * 4 * 0.76),
         }
