@@ -217,7 +217,6 @@ const REAL_PRODUCT_SPECS: SeedSpec[] = [
       pAsset('arencia-vita-c/lp-4.webp'),
       pAsset('arencia-vita-c/lp-5.webp'),
       pAsset('arencia-vita-c/lp-6.webp'),
-      pAsset('arencia-vita-c/lp-7.webp'),
     ],
     headline: 'BOSTER ARENCIA VITA C',
     subheadline: 'لطلب المنتج، يرجى إدخال معلوماتك هنا — توصيل مجاني والدفع عند الاستلام',

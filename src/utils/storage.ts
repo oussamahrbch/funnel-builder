@@ -15,6 +15,7 @@ const KEYS = {
   REAL_CATALOG_V3: 'fb_real_catalog_v5',
   ARENCIA_LP_V1: 'fb_arencia_lp_v1',
   REMOVE_ASLI_V1: 'fb_remove_asli_v1',
+  ARENCIA_DROP_LP7_V1: 'fb_arencia_drop_lp7_v1',
   ORDERS: 'fb_orders_v1',
   ORDERS_BACKUP: 'fb_orders_backup_v1',
 };
@@ -101,6 +102,7 @@ function ensureSeeded(): void {
     safeSetItem(KEYS.REAL_CATALOG_V3, '1');
     safeSetItem(KEYS.ARENCIA_LP_V1, '1');
     safeSetItem(KEYS.REMOVE_ASLI_V1, '1');
+    safeSetItem(KEYS.ARENCIA_DROP_LP7_V1, '1');
     return;
   }
 
@@ -170,6 +172,42 @@ function ensureSeeded(): void {
       safeSetItem(KEYS.FUNNELS, JSON.stringify(cleanedFunnels));
     }
     safeSetItem(KEYS.REMOVE_ASLI_V1, '1');
+  }
+
+  if (!safeGetItem(KEYS.ARENCIA_DROP_LP7_V1)) {
+    const existingFunnels = safeParseJson<Funnel[]>(safeGetItem(KEYS.FUNNELS), []);
+    if (Array.isArray(existingFunnels) && existingFunnels.length > 0) {
+      const nextFunnels = existingFunnels.map((f) => {
+        if (f && (f.id === 'funnel-arencia50' || f.slug?.toLowerCase() === 'arencia-vita-c')) {
+          return {
+            ...f,
+            landingImages: (f.landingImages || []).filter(
+              (url) => !url.includes('arencia-vita-c/lp-7.webp')
+            ),
+          };
+        }
+        return f;
+      });
+      safeSetItem(KEYS.FUNNELS, JSON.stringify(nextFunnels));
+    }
+
+    const existingProducts = safeParseJson<Product[]>(safeGetItem(KEYS.PRODUCTS), []);
+    if (Array.isArray(existingProducts) && existingProducts.length > 0) {
+      const nextProducts = existingProducts.map((p) => {
+        if (p && (p.id === 'prod-arencia50' || p.slug?.toLowerCase() === 'arencia-vita-c')) {
+          return {
+            ...p,
+            landingImages: (p.landingImages || []).filter(
+              (url) => !url.includes('arencia-vita-c/lp-7.webp')
+            ),
+          };
+        }
+        return p;
+      });
+      safeSetItem(KEYS.PRODUCTS, JSON.stringify(nextProducts));
+    }
+
+    safeSetItem(KEYS.ARENCIA_DROP_LP7_V1, '1');
   }
 
   const seeded = safeGetItem(KEYS.SEEDED);
