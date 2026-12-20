@@ -35,6 +35,38 @@ function githubPages404Plugin(base: string): Plugin {
       const outDir = path.resolve(process.cwd(), 'dist');
       if (fs.existsSync(outDir)) {
         fs.writeFileSync(path.join(outDir, '404.html'), html, 'utf-8');
+
+        const indexPath = path.join(outDir, 'index.html');
+        if (fs.existsSync(indexPath)) {
+          const baseIndexHtml = fs.readFileSync(indexPath, 'utf-8');
+          const staticRoutes = [
+            'funnel/arencia-vita-c',
+            'funnel/botox-bee',
+            'funnel/cicaplast-cream',
+            'funnel/retinal-celimax',
+            'funnel/phone-holder-3in1',
+            'funnel/cable-4in1',
+            'store',
+          ];
+
+          for (const route of staticRoutes) {
+            let routeHtml = baseIndexHtml;
+            if (route === 'funnel/arencia-vita-c') {
+              routeHtml = routeHtml
+                .replace(
+                  /<title>.*?<\/title>/,
+                  '<title>BOSTER ARENCIA VITA C — Skin Care</title>'
+                )
+                .replace(
+                  '</head>',
+                  `    <meta property="og:title" content="BOSTER ARENCIA VITA C — توصيل مجاني" />\n    <meta property="og:description" content="توصيل مجاني لجميع مدن ليبيا والدفع عند الاستلام — 189 د.ل" />\n    <meta property="og:image" content="https://skiny.online/products/arencia-vita-c/1.webp" />\n  </head>`
+                );
+            }
+            const routeDir = path.join(outDir, ...route.split('/'));
+            fs.mkdirSync(routeDir, { recursive: true });
+            fs.writeFileSync(path.join(routeDir, 'index.html'), routeHtml, 'utf-8');
+          }
+        }
       }
     },
   };

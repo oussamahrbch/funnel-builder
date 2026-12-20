@@ -241,7 +241,7 @@ export function OrdersPage() {
       'Customer',
       'Phone',
       'Wilaya',
-      'Commune',
+      'Area',
       'Address',
       'Nawris SKU',
       'Client Code',
@@ -861,7 +861,7 @@ export function OrdersPage() {
               {fixAreas.length > 0 && (
                 <div>
                   <label className="mb-1 block text-xs font-bold text-slate-700">
-                    المنطقة الإجبارية (Commune)
+                    المنطقة الإجبارية (Area)
                   </label>
                   <select
                     value={fixCommune}

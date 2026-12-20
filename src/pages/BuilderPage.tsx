@@ -1068,10 +1068,10 @@ export function BuilderPage() {
                 <div className="space-y-3">
                   {(
                     [
-                      { key: 'nom', title: 'Nom — الاسم الكامل' },
-                      { key: 'telephone', title: 'Téléphone — رقم الهاتف' },
-                      { key: 'ville', title: 'Ville — المدينة' },
-                      { key: 'quantite', title: 'Quantité — الكمية' },
+                      { key: 'nom', title: 'Full Name — الاسم الكامل' },
+                      { key: 'telephone', title: 'Phone — رقم الهاتف' },
+                      { key: 'ville', title: 'City — المدينة' },
+                      { key: 'quantite', title: 'Quantity — الكمية' },
                     ] as const
                   ).map(({ key, title }) => {
                     const field = funnel.formFields[key];

@@ -93,10 +93,23 @@ export function FunnelView({
   const { itemsCount, addToCart, setCartOpen } = useCart();
   const [submittedOrder, setSubmittedOrder] = useState<Order | null>(initialOrder);
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
+  const [formInView, setFormInView] = useState(true);
 
   useEffect(() => {
     setSubmittedOrder(initialOrder);
   }, [funnel.id, initialOrder]);
+
+  useEffect(() => {
+    if (previewMode || submittedOrder || typeof IntersectionObserver === 'undefined') return;
+    const formEl = document.getElementById('order-form-top');
+    if (!formEl) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setFormInView(entry.isIntersecting),
+      { threshold: 0.08 }
+    );
+    observer.observe(formEl);
+    return () => observer.disconnect();
+  }, [funnel.id, previewMode, submittedOrder]);
 
   const primaryColor = funnel.primaryColor || DEFAULT_PRIMARY_COLOR;
   const secondaryColor = funnel.secondaryColor || DEFAULT_SECONDARY_COLOR;
@@ -148,7 +161,7 @@ export function FunnelView({
   const scrollToTopForm = () => {
     const el = document.getElementById('order-form-top');
     if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   };
 
@@ -609,11 +622,13 @@ export function FunnelView({
         </footer>
       </div>
 
-      {/* Fixed Bottom Sticky Banner - ALWAYS visible on all funnel/product pages */}
+      {/* Smart Bottom Sticky Banner — hides over Order Form, appears on scroll */}
       {!previewMode && (
         <div
           dir="rtl"
-          className="fixed bottom-0 inset-x-0 z-40 border-t-2 bg-white/95 px-4 py-2.5 shadow-[0_-6px_24px_rgba(0,0,0,0.09)] backdrop-blur-md"
+          className={`fixed bottom-0 inset-x-0 z-40 border-t-2 bg-white/95 px-4 py-2.5 shadow-[0_-6px_24px_rgba(0,0,0,0.09)] backdrop-blur-md transition-all duration-200 ${
+            formInView ? 'translate-y-full opacity-0 pointer-events-none' : 'translate-y-0 opacity-100'
+          }`}
           style={{ borderColor: `${primaryColor}25` }}
         >
           <div className="mx-auto flex max-w-lg items-center justify-between gap-3">

@@ -28,7 +28,7 @@ import { formatPrice, generateId, isFacebookInAppBrowser } from '../../utils/for
 import { normalizeNawrisPhone } from '../../utils/nawrisValidator';
 import { submitOrderTripleSave } from '../../utils/orderSync';
 import { markAbandonedCartConverted } from '../../utils/abandonedCart';
-import { trackPixelEvent } from '../../utils/pixel';
+import { toIsoCurrency, trackPixelEvent } from '../../utils/pixel';
 import { getOrders } from '../../utils/storage';
 
 interface OrderFormProps {
@@ -87,8 +87,10 @@ export function OrderForm({
     checkoutTrackedRef.current = true;
     trackPixelEvent(funnel.metaPixelId, 'InitiateCheckout', {
       content_name: funnel.productName,
+      content_ids: [funnel.nawrisSku || funnel.slug],
+      content_type: 'product',
       value: total,
-      currency: funnel.currency,
+      currency: toIsoCurrency(funnel.currency),
       num_items: quantity,
     });
   };
@@ -226,7 +228,7 @@ export function OrderForm({
         clientCode: resolveNawrisClientCode(funnel),
         nawrisSku: (funnel.nawrisSku || '').trim() || resolveNawrisSku(funnel),
         quantity: qty,
-        bundleQty: qty === 1 || qty === 3 || qty === 4 ? qty : undefined,
+        bundleQty: qty === 1 || qty === 2 || qty === 3 || qty === 4 ? qty : undefined,
         unitPrice,
         baseTotal: subtotal,
         orderBumpIncluded: Boolean(funnel.orderBump.enabled && orderBumpIncluded),
@@ -256,8 +258,10 @@ export function OrderForm({
         'Purchase',
         {
           content_name: funnel.productName,
+          content_ids: [savedOrder.nawrisSku || funnel.slug],
+          content_type: 'product',
           value: savedOrder.total,
-          currency: savedOrder.currency,
+          currency: toIsoCurrency(savedOrder.currency),
           num_items: savedOrder.quantity,
         },
         savedOrder.id
@@ -344,7 +348,7 @@ export function OrderForm({
                   setPhone(val);
                   emitDraft({ phone: val });
                 }}
-                placeholder="09XXXXXXXX أو 05/06/07XXXXXXXX"
+                placeholder="09XXXXXXXX"
                 className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-3 pr-10 pl-3 text-right text-sm font-bold text-slate-900 outline-none transition focus:border-slate-900 focus:bg-white"
               />
             </div>

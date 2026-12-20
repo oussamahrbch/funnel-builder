@@ -10,7 +10,7 @@ import {
   saveAbandonedCart,
 } from '../utils/abandonedCart';
 import { getLastOrderForSlug } from '../utils/orderSync';
-import { initMetaPixel, trackPixelEvent } from '../utils/pixel';
+import { initMetaPixel, toIsoCurrency, trackPixelEvent } from '../utils/pixel';
 import { decodeFunnelFromQuery, getFunnelBySlug } from '../utils/storage';
 
 export function PublicFunnelPage() {
@@ -57,8 +57,10 @@ export function PublicFunnelPage() {
     initMetaPixel(funnel.metaPixelId);
     trackPixelEvent(funnel.metaPixelId, 'ViewContent', {
       content_name: funnel.productName,
-      value: funnel.price,
-      currency: funnel.currency,
+      content_ids: [funnel.nawrisSku || funnel.slug],
+      content_type: 'product',
+      value: Number(funnel.bundles?.price1 ?? funnel.price) || 0,
+      currency: toIsoCurrency(funnel.currency),
     });
   }, [funnel]);
 

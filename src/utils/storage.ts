@@ -17,6 +17,7 @@ const KEYS = {
   REMOVE_ASLI_V1: 'fb_remove_asli_v1',
   ARENCIA_DROP_LP7_V1: 'fb_arencia_drop_lp7_v1',
   ARENCIA_REVIEW_IMGS_V1: 'fb_arencia_review_imgs_v1',
+  FORM_LABELS_EN_V1: 'fb_form_labels_en_v1',
   ORDERS: 'fb_orders_v1',
   ORDERS_BACKUP: 'fb_orders_backup_v1',
 };
@@ -105,6 +106,7 @@ function ensureSeeded(): void {
     safeSetItem(KEYS.REMOVE_ASLI_V1, '1');
     safeSetItem(KEYS.ARENCIA_DROP_LP7_V1, '1');
     safeSetItem(KEYS.ARENCIA_REVIEW_IMGS_V1, '1');
+    safeSetItem(KEYS.FORM_LABELS_EN_V1, '1');
     return;
   }
 
@@ -247,6 +249,41 @@ function ensureSeeded(): void {
     }
 
     safeSetItem(KEYS.ARENCIA_REVIEW_IMGS_V1, '1');
+  }
+
+  if (!safeGetItem(KEYS.FORM_LABELS_EN_V1)) {
+    const existingFunnels = safeParseJson<Funnel[]>(safeGetItem(KEYS.FUNNELS), []);
+    if (Array.isArray(existingFunnels) && existingFunnels.length > 0) {
+      const replaceFrLabel = (label: string) =>
+        label
+          .replace('(Nom)', '(Full Name)')
+          .replace('(Téléphone)', '(Phone)')
+          .replace('(Ville)', '(City)')
+          .replace('(Quantité)', '(Quantity)');
+      const nextFunnels = existingFunnels.map((f) => {
+        if (!f || !f.formFields) return f;
+        return {
+          ...f,
+          formFields: {
+            nom: { ...f.formFields.nom, label: replaceFrLabel(f.formFields.nom?.label || '') },
+            telephone: {
+              ...f.formFields.telephone,
+              label: replaceFrLabel(f.formFields.telephone?.label || ''),
+            },
+            ville: {
+              ...f.formFields.ville,
+              label: replaceFrLabel(f.formFields.ville?.label || ''),
+            },
+            quantite: {
+              ...f.formFields.quantite,
+              label: replaceFrLabel(f.formFields.quantite?.label || ''),
+            },
+          },
+        };
+      });
+      safeSetItem(KEYS.FUNNELS, JSON.stringify(nextFunnels));
+    }
+    safeSetItem(KEYS.FORM_LABELS_EN_V1, '1');
   }
 
   const seeded = safeGetItem(KEYS.SEEDED);

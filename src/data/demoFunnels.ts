@@ -45,25 +45,25 @@ const DEFAULT_FORM_FIELDS = {
   nom: {
     enabled: true,
     required: true,
-    label: 'الاسم الكامل (Nom)',
+    label: 'الاسم الكامل (Full Name)',
     placeholder: 'أدخل اسمك الكامل',
   },
   telephone: {
     enabled: true,
     required: true,
-    label: 'رقم الهاتف (Téléphone)',
+    label: 'رقم الهاتف (Phone)',
     placeholder: '09XXXXXXXX',
   },
   ville: {
     enabled: true,
     required: true,
-    label: 'المدينة (Ville)',
+    label: 'المدينة (City)',
     placeholder: 'اختر المدينة',
   },
   quantite: {
     enabled: true,
     required: true,
-    label: 'الكمية (Quantité)',
+    label: 'الكمية (Quantity)',
     placeholder: '1',
   },
 };

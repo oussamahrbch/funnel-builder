@@ -8,6 +8,8 @@ declare global {
       push?: (...args: unknown[]) => void;
     };
     _fbq?: unknown;
+    __fbInitPixels?: Record<string, boolean>;
+    __fbHeadPageViewUrl?: string;
   }
 }
 
@@ -15,6 +17,17 @@ const initializedPixels = new Set<string>();
 
 function isValidPixelId(pixelId: string): boolean {
   return /^\d{5,25}$/.test((pixelId || '').trim());
+}
+
+export function toIsoCurrency(currency?: string): string {
+  const raw = (currency || '').trim();
+  const upper = raw.toUpperCase();
+  if (/^[A-Z]{3}$/.test(upper)) return upper;
+  if (raw.includes('د.ل') || raw.includes('دينار ليبي') || raw.includes('ليبي')) return 'LYD';
+  if (raw.includes('د.ج') || raw.includes('دج') || raw.includes('جزائري')) return 'DZD';
+  if (raw.includes('درهم') || raw.includes('د.م')) return 'MAD';
+  if (raw.includes('د.ت') || raw.includes('تونسي')) return 'TND';
+  return 'LYD';
 }
 
 export function initMetaPixel(pixelId: string): void {
@@ -47,10 +60,20 @@ export function initMetaPixel(pixelId: string): void {
       document.head.appendChild(script);
     }
 
-    if (!initializedPixels.has(id)) {
+    const alreadyInitInHead = Boolean(window.__fbInitPixels?.[id]);
+    if (!initializedPixels.has(id) && !alreadyInitInHead) {
       window.fbq('init', id);
       initializedPixels.add(id);
+      window.__fbInitPixels = { ...(window.__fbInitPixels || {}), [id]: true };
+    } else if (alreadyInitInHead) {
+      initializedPixels.add(id);
     }
+
+    if (alreadyInitInHead && window.__fbHeadPageViewUrl === window.location.pathname) {
+      window.__fbHeadPageViewUrl = '';
+      return;
+    }
+
     window.fbq('track', 'PageView');
   } catch {
     // Never let ad-blocker or CSP block funnel checkout
@@ -68,10 +91,18 @@ export function trackPixelEvent(
     return;
   }
   try {
+    const normalizedParams: Record<string, unknown> = { ...(params || {}) };
+    if ('currency' in normalizedParams) {
+      normalizedParams.currency = toIsoCurrency(String(normalizedParams.currency || ''));
+    }
+    if ('value' in normalizedParams) {
+      const n = Number(normalizedParams.value);
+      if (Number.isFinite(n)) normalizedParams.value = n;
+    }
     if (eventId) {
-      window.fbq('track', eventName, params || {}, { eventID: eventId });
+      window.fbq('track', eventName, normalizedParams, { eventID: eventId });
     } else {
-      window.fbq('track', eventName, params || {});
+      window.fbq('track', eventName, normalizedParams);
     }
   } catch {
     // Ignore pixel runtime errors
