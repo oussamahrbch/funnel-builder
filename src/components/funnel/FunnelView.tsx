@@ -347,6 +347,27 @@ export function FunnelView({
               </h2>
             </div>
 
+            {funnel.reviewImages && funnel.reviewImages.length > 0 && (
+              <div className="mb-5 space-y-3">
+                <p className="text-center text-xs font-bold text-slate-500">
+                  لقطات حقيقية من تعليقات عملائنا
+                </p>
+                {funnel.reviewImages.map((img, imgIdx) => (
+                  <div
+                    key={`${img.slice(0, 32)}-${imgIdx}`}
+                    className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-xs"
+                  >
+                    <SmartImage
+                      src={img}
+                      alt={`${funnel.productName} — رأي عميل ${imgIdx + 1}`}
+                      fallback={FALLBACK_PRODUCT_SVG}
+                      className="block w-full h-auto"
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
+
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {reviews.map((review, rIdx) => (
                 <div

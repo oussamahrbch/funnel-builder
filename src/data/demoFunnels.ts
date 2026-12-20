@@ -175,6 +175,7 @@ interface SeedSpec {
   deliveryCost: number;
   photos: string[];
   landingImages?: string[];
+  reviewImages?: string[];
   headline: string;
   subheadline: string;
   benefits?: BenefitItem[];
@@ -217,6 +218,12 @@ const REAL_PRODUCT_SPECS: SeedSpec[] = [
       pAsset('arencia-vita-c/lp-4.webp'),
       pAsset('arencia-vita-c/lp-5.webp'),
       pAsset('arencia-vita-c/lp-6.webp'),
+    ],
+    reviewImages: [
+      pAsset('arencia-vita-c/review-1.webp'),
+      pAsset('arencia-vita-c/review-2.webp'),
+      pAsset('arencia-vita-c/review-3.webp'),
+      pAsset('arencia-vita-c/review-4.webp'),
     ],
     headline: 'BOSTER ARENCIA VITA C',
     subheadline: 'لطلب المنتج، يرجى إدخال معلوماتك هنا — توصيل مجاني والدفع عند الاستلام',
@@ -461,6 +468,7 @@ function buildSeedFromSpec(spec: SeedSpec): { product: Product; funnel: Funnel }
     slug: spec.slug,
     photos: [...spec.photos],
     landingImages: spec.landingImages ? [...spec.landingImages] : [],
+    reviewImages: spec.reviewImages ? [...spec.reviewImages] : [],
     videoUrl: '',
     mediaMode: 'images_only',
     price: spec.price,
@@ -497,6 +505,7 @@ function buildSeedFromSpec(spec: SeedSpec): { product: Product; funnel: Funnel }
     subheadline: spec.subheadline,
     productPhotos: [...spec.photos],
     landingImages: spec.landingImages ? [...spec.landingImages] : [],
+    reviewImages: spec.reviewImages ? [...spec.reviewImages] : [],
     videoUrl: '',
     mediaMode: 'images_only',
     hideMediaSection: spec.hideMediaSection ?? false,
@@ -567,6 +576,7 @@ export function createFunnelFromProduct(product: Product): Funnel {
     subheadline: 'جودة عالية مضمونة • توصيل مجاني لباب منزلك والدفع عند الاستلام',
     productPhotos: [...product.photos],
     landingImages: product.landingImages ? [...product.landingImages] : [],
+    reviewImages: product.reviewImages ? [...product.reviewImages] : [],
     videoUrl: product.videoUrl,
     mediaMode: product.mediaMode || DEFAULT_MEDIA_MODE,
     price: Number(product.bundles?.price1 ?? product.price) || 0,

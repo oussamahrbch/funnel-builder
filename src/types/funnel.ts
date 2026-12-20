@@ -92,6 +92,7 @@ export interface Funnel {
   backgroundColor?: string;
   benefits: BenefitItem[];
   reviews: ReviewItem[];
+  reviewImages?: string[];
   faqs: FaqItem[];
   thankYouTitle: string;
   thankYouSubtitle: string;
@@ -111,6 +112,7 @@ export interface Product {
   slug: string;
   photos: string[];
   landingImages?: string[];
+  reviewImages?: string[];
   videoUrl: string;
   mediaMode?: MediaMode;
   price: number;

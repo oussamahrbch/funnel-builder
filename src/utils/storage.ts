@@ -16,6 +16,7 @@ const KEYS = {
   ARENCIA_LP_V1: 'fb_arencia_lp_v1',
   REMOVE_ASLI_V1: 'fb_remove_asli_v1',
   ARENCIA_DROP_LP7_V1: 'fb_arencia_drop_lp7_v1',
+  ARENCIA_REVIEW_IMGS_V1: 'fb_arencia_review_imgs_v1',
   ORDERS: 'fb_orders_v1',
   ORDERS_BACKUP: 'fb_orders_backup_v1',
 };
@@ -103,6 +104,7 @@ function ensureSeeded(): void {
     safeSetItem(KEYS.ARENCIA_LP_V1, '1');
     safeSetItem(KEYS.REMOVE_ASLI_V1, '1');
     safeSetItem(KEYS.ARENCIA_DROP_LP7_V1, '1');
+    safeSetItem(KEYS.ARENCIA_REVIEW_IMGS_V1, '1');
     return;
   }
 
@@ -208,6 +210,43 @@ function ensureSeeded(): void {
     }
 
     safeSetItem(KEYS.ARENCIA_DROP_LP7_V1, '1');
+  }
+
+  if (!safeGetItem(KEYS.ARENCIA_REVIEW_IMGS_V1)) {
+    const seedArenciaFunnel = SEED_FUNNELS.find(
+      (f) => f.id === 'funnel-arencia50' || f.slug.toLowerCase() === 'arencia-vita-c'
+    );
+    const seedArenciaProduct = SEED_PRODUCTS.find(
+      (p) => p.id === 'prod-arencia50' || p.slug.toLowerCase() === 'arencia-vita-c'
+    );
+
+    if (seedArenciaFunnel?.reviewImages) {
+      const existingFunnels = safeParseJson<Funnel[]>(safeGetItem(KEYS.FUNNELS), []);
+      if (Array.isArray(existingFunnels) && existingFunnels.length > 0) {
+        const nextFunnels = existingFunnels.map((f) => {
+          if (f && (f.id === 'funnel-arencia50' || f.slug?.toLowerCase() === 'arencia-vita-c')) {
+            return { ...f, reviewImages: [...seedArenciaFunnel.reviewImages!] };
+          }
+          return f;
+        });
+        safeSetItem(KEYS.FUNNELS, JSON.stringify(nextFunnels));
+      }
+    }
+
+    if (seedArenciaProduct?.reviewImages) {
+      const existingProducts = safeParseJson<Product[]>(safeGetItem(KEYS.PRODUCTS), []);
+      if (Array.isArray(existingProducts) && existingProducts.length > 0) {
+        const nextProducts = existingProducts.map((p) => {
+          if (p && (p.id === 'prod-arencia50' || p.slug?.toLowerCase() === 'arencia-vita-c')) {
+            return { ...p, reviewImages: [...seedArenciaProduct.reviewImages!] };
+          }
+          return p;
+        });
+        safeSetItem(KEYS.PRODUCTS, JSON.stringify(nextProducts));
+      }
+    }
+
+    safeSetItem(KEYS.ARENCIA_REVIEW_IMGS_V1, '1');
   }
 
   const seeded = safeGetItem(KEYS.SEEDED);
