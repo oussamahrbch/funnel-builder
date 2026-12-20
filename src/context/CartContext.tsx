@@ -23,7 +23,7 @@ import { getOrCreateSessionId } from '../utils/abandonedCart';
 import { formatPrice, generateId, isFacebookInAppBrowser } from '../utils/format';
 import { normalizeNawrisPhone } from '../utils/nawrisValidator';
 import { submitOrderTripleSave } from '../utils/orderSync';
-import { getFunnels, safeGetItem, safeSetItem } from '../utils/storage';
+import { getFunnels, getOrders, safeGetItem, safeSetItem } from '../utils/storage';
 
 const CART_STORAGE_KEY = 'fb_shared_cart_v1';
 
@@ -273,6 +273,26 @@ export function CartDrawer() {
     }
     if (cStreet.trim().length < 3) {
       setCErr('يرجى إدخال العنوان التفصيلي الكامل.');
+      return;
+    }
+
+    // 24-hour duplicate order guard (same phone + same product in cart)
+    const oneDayAgo = Date.now() - 24 * 60 * 60 * 1000;
+    const recentOrders = getOrders();
+    const dupItem = items.find((cartItem) =>
+      recentOrders.some((prev) => {
+        if (prev.status === 'cancelled') return false;
+        const t = new Date(prev.createdAt).getTime();
+        if (Number.isNaN(t) || t < oneDayAgo) return false;
+        const prevPhone = normalizeNawrisPhone(prev.phone).localTenDigits;
+        return (
+          prevPhone === ph.localTenDigits &&
+          (prev.funnelId === cartItem.funnel.id || prev.productName === cartItem.funnel.productName)
+        );
+      })
+    );
+    if (dupItem) {
+      setCErr('تم تسجيل طلبك مسبقاً اليوم بنجاح — سيتواصل معك فريق التأكيد قريباً، لا داعي لإعادة الإرسال.');
       return;
     }
 

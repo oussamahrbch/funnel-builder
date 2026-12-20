@@ -177,21 +177,20 @@ export function OrderForm({
       return;
     }
 
-    // Duplicate order guard (same phone + funnel/product + total within last 10 min)
-    const tenMinAgo = Date.now() - 10 * 60 * 1000;
+    // Duplicate order guard (same phone + funnel/product within last 24 hours)
+    const oneDayAgo = Date.now() - 24 * 60 * 60 * 1000;
     const isDuplicate = getOrders().some((prev) => {
       if (prev.status === 'cancelled') return false;
       const t = new Date(prev.createdAt).getTime();
-      if (Number.isNaN(t) || t < tenMinAgo) return false;
+      if (Number.isNaN(t) || t < oneDayAgo) return false;
       const prevPhone = normalizeNawrisPhone(prev.phone).localTenDigits;
       return (
         prevPhone === phoneCheck.localTenDigits &&
-        (prev.funnelId === funnel.id || prev.productName === funnel.productName) &&
-        Math.abs((Number(prev.total) || 0) - total) < 0.01
+        (prev.funnelId === funnel.id || prev.productName === funnel.productName)
       );
     });
     if (isDuplicate) {
-      setErrorMsg('تم تسجيل طلب مطابق قبل قليل — لا داعي لإرسال طلب مكرر.');
+      setErrorMsg('تم تسجيل طلبك مسبقاً اليوم بنجاح — سيتواصل معك فريق التأكيد قريباً، لا داعي لإعادة الإرسال.');
       return;
     }
 
