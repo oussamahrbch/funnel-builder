@@ -372,6 +372,21 @@ async function dispatchToArenciaErp(
   return { erpOk, customSheetOk };
 }
 
+// no-cors only rejects on network failure, so retry those before giving up.
+async function dispatchWithRetry(
+  erpData: ErpDispatchPayload,
+  sheetUrl: string,
+  postPayload: Record<string, unknown>
+): Promise<{ erpOk: boolean; customSheetOk: boolean }> {
+  let result = await dispatchToArenciaErp(erpData, sheetUrl, postPayload);
+  for (const delay of [1000, 2500]) {
+    if (result.erpOk && result.customSheetOk) break;
+    await new Promise((resolve) => setTimeout(resolve, delay));
+    result = await dispatchToArenciaErp(erpData, sheetUrl, postPayload);
+  }
+  return result;
+}
+
 export async function submitOrderTripleSave(
   funnel: Funnel,
   order: Order,
@@ -380,7 +395,10 @@ export async function submitOrderTripleSave(
   const existing = getOrders().filter((o) => o.id !== order.id);
 
   // Strict Nawris-ready pre-check BEFORE remote dispatch
-  const validation = validateOrderForNawris(order, existing);
+  const validation = validateOrderForNawris(
+    order,
+    existing.filter((o) => o.erpSynced !== false)
+  );
 
   const preparedOrder: Order = {
     ...order,
@@ -404,15 +422,34 @@ export async function submitOrderTripleSave(
   safeSetSessionItem(`fb_last_order_${funnel.slug}`, JSON.stringify(preparedOrder));
   decrementProductStock(funnel.productId || funnel.id, preparedOrder.quantity);
 
-  // If order fails Nawris rules, DO NOT send to ERP/Nawris — keep in /orders for Fix!
-  if (!validation.ready) {
-    return preparedOrder;
-  }
+  // Orders that fail Nawris rules are still sent (nawris_ready=no): this browser's
+  // localStorage is the customer's, so the shop owner would never see them.
 
   // Save Layer 3: Arencia ERP (Primary API + Backup Sheet + Iframe) + optional custom funnel Sheet
   const erpPayload = toErpOrderPayload(preparedOrder, sessionId);
   const postPayload = buildOrderPayload(preparedOrder);
-  const { erpOk, customSheetOk } = await dispatchToArenciaErp(
+
+  // Queue BEFORE sending, so closing the page mid-request still retries on the next visit.
+  // A newer attempt replaces an unsent one for the same phone and product.
+  const queued = getPendingQueue().filter(
+    (item) =>
+      item.orderId !== preparedOrder.id &&
+      !(
+        item.erpPayload?.phone === erpPayload.phone &&
+        item.erpPayload?.funnelSlug === erpPayload.funnelSlug
+      )
+  );
+  setPendingQueue([
+    ...queued,
+    {
+      orderId: preparedOrder.id,
+      sheetUrl: funnel.sheetUrl.trim(),
+      payload: postPayload,
+      erpPayload,
+    },
+  ]);
+
+  const { erpOk, customSheetOk } = await dispatchWithRetry(
     erpPayload,
     funnel.sheetUrl,
     postPayload
@@ -421,7 +458,7 @@ export async function submitOrderTripleSave(
   const ok = erpOk && customSheetOk;
   const finalOrder: Order = {
     ...preparedOrder,
-    syncStatus: ok ? 'synced' : 'queued',
+    syncStatus: !validation.ready ? 'needs_fix' : ok ? 'synced' : 'queued',
     erpSynced: erpOk,
   };
 
@@ -429,15 +466,8 @@ export async function submitOrderTripleSave(
   saveOrdersDual(currentOrders);
   safeSetSessionItem(`fb_last_order_${funnel.slug}`, JSON.stringify(finalOrder));
 
-  if (!ok) {
-    const queue = getPendingQueue().filter((item) => item.orderId !== finalOrder.id);
-    queue.push({
-      orderId: finalOrder.id,
-      sheetUrl: funnel.sheetUrl.trim(),
-      payload: postPayload,
-      erpPayload,
-    });
-    setPendingQueue(queue);
+  if (ok) {
+    setPendingQueue(getPendingQueue().filter((item) => item.orderId !== finalOrder.id));
   }
 
   return finalOrder;
@@ -549,19 +579,26 @@ export async function retrySingleOrderSync(orderId: string): Promise<boolean> {
   return ok;
 }
 
+let retryRunning = false;
+
 export async function retryPendingSheetSyncs(): Promise<number> {
+  if (retryRunning) return 0;
+  retryRunning = true;
+  try {
+    return await runPendingSheetSyncs();
+  } finally {
+    retryRunning = false;
+  }
+}
+
+async function runPendingSheetSyncs(): Promise<number> {
   const queue = getPendingQueue();
   if (queue.length === 0) return 0;
 
   let syncedCount = 0;
-  const remaining: PendingSyncItem[] = [];
   const syncedOrderIds = new Set<string>();
 
   for (const item of queue) {
-    if (item.erpPayload && !item.erpPayload.nawrisReady) {
-      continue;
-    }
-
     let ok = true;
     if (item.erpPayload) {
       const res = await dispatchToArenciaErp(item.erpPayload, item.sheetUrl, item.payload);
@@ -573,12 +610,11 @@ export async function retryPendingSheetSyncs(): Promise<number> {
     if (ok) {
       syncedCount += 1;
       syncedOrderIds.add(item.orderId);
-    } else {
-      remaining.push(item);
     }
   }
 
-  setPendingQueue(remaining);
+  // Re-read the queue: an order may have been added while we were sending.
+  setPendingQueue(getPendingQueue().filter((item) => !syncedOrderIds.has(item.orderId)));
 
   if (syncedOrderIds.size > 0) {
     const updatedOrders = getOrders().map((o) =>

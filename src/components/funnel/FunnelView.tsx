@@ -566,7 +566,7 @@ export function FunnelView({
   return (
     <div
       dir="rtl"
-      className="min-h-screen pb-24"
+      className={`min-h-screen pb-24 ${funnel.slug === 'arencia-vita-c' ? 'theme-olive' : ''}`}
       style={
         {
           backgroundColor,

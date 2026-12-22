@@ -534,10 +534,23 @@ const cityByName = new Map<string, NawrisCityOption>(
   NAWRIS_CITIES.map((c) => [c.name, c])
 );
 
+// Customers type the city by hand: ignore common Arabic spelling variants.
+function foldCity(name: string): string {
+  return name
+    .trim()
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .replace(/\s+/g, ' ');
+}
+
 export function findNawrisCity(cityName: string): NawrisCityOption | undefined {
   const clean = (cityName || '').trim();
   if (!clean) return undefined;
-  return cityByName.get(clean);
+  const exact = cityByName.get(clean);
+  if (exact) return exact;
+  const folded = foldCity(clean);
+  return NAWRIS_CITIES.find((c) => foldCity(c.name) === folded);
 }
 
 export function getNawrisAreasForCity(cityName: string): string[] {

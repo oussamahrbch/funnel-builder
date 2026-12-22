@@ -188,6 +188,7 @@ interface SeedSpec {
   backgroundColor?: string;
   sectionOrder?: FunnelSectionId[];
   hideMediaSection?: boolean;
+  videoUrl?: string;
   status?: 'active' | 'draft';
 }
 
@@ -197,6 +198,7 @@ const REAL_PRODUCT_SPECS: SeedSpec[] = [
     funnelId: 'funnel-arencia50',
     name: 'سيروم arencia — BOSTER ARENCIA VITA C',
     slug: 'arencia-vita-c',
+    videoUrl: pAsset('arencia-vita-c/video.mp4'),
     nawrisSku: 'arencia50',
     stock: 21,
     price: 189,
@@ -227,17 +229,17 @@ const REAL_PRODUCT_SPECS: SeedSpec[] = [
     ],
     headline: 'BOSTER ARENCIA VITA C',
     subheadline: 'لطلب المنتج، يرجى إدخال معلوماتك هنا — توصيل مجاني والدفع عند الاستلام',
-    primaryColor: '#F7A21B',
-    secondaryColor: '#E08B0A',
-    backgroundColor: '#FBF6EF',
+    primaryColor: '#55702C',
+    secondaryColor: '#B8862B',
+    backgroundColor: '#F6F6EC',
     sectionOrder: [
+      'media',
       'form',
       'landing_images',
       'benefits',
       'reviews',
       'faq',
       'related',
-      'media',
     ],
     orderBumpEnabled: false,
     hideMediaSection: true,
@@ -469,8 +471,8 @@ function buildSeedFromSpec(spec: SeedSpec): { product: Product; funnel: Funnel }
     photos: [...spec.photos],
     landingImages: spec.landingImages ? [...spec.landingImages] : [],
     reviewImages: spec.reviewImages ? [...spec.reviewImages] : [],
-    videoUrl: '',
-    mediaMode: 'images_only',
+    videoUrl: spec.videoUrl || '',
+    mediaMode: spec.videoUrl ? 'video_and_images' : 'images_only',
     price: spec.price,
     oldPrice: spec.oldPrice,
     bundles: {
@@ -506,8 +508,8 @@ function buildSeedFromSpec(spec: SeedSpec): { product: Product; funnel: Funnel }
     productPhotos: [...spec.photos],
     landingImages: spec.landingImages ? [...spec.landingImages] : [],
     reviewImages: spec.reviewImages ? [...spec.reviewImages] : [],
-    videoUrl: '',
-    mediaMode: 'images_only',
+    videoUrl: spec.videoUrl || '',
+    mediaMode: spec.videoUrl ? 'video_and_images' : 'images_only',
     hideMediaSection: spec.hideMediaSection ?? false,
     sectionOrder: spec.sectionOrder ? [...spec.sectionOrder] : [...DEFAULT_SECTION_ORDER],
     price: spec.price,

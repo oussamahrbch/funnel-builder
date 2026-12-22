@@ -158,7 +158,7 @@ export function HeroVideo({
             />
           </div>
         ) : (
-          <div className="relative aspect-[4/3] sm:aspect-video w-full bg-slate-950">
+          <div className="relative aspect-[4/5] w-full bg-slate-950">
             <video
               ref={videoRef}
               src={resolvedVideo}

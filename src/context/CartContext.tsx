@@ -15,8 +15,6 @@ import { DEFAULT_PRIMARY_COLOR, FALLBACK_PRODUCT_SVG } from '../data/demoFunnels
 import {
   extractAreaCode,
   findNawrisCity,
-  getNawrisAreasForCity,
-  NAWRIS_CITIES,
 } from '../data/nawrisLocations';
 import type { Funnel, Order } from '../types/funnel';
 import { getOrCreateSessionId } from '../utils/abandonedCart';
@@ -216,7 +214,7 @@ export function CartDrawer() {
   const [cName, setCName] = useState('');
   const [cPhone, setCPhone] = useState('');
   const [cCity, setCCity] = useState('');
-  const [cCommune, setCCommune] = useState('');
+  const cCommune = ''; // المنطقة تُكتب بحرية داخل العنوان
   const [cStreet, setCStreet] = useState('');
   const [cErr, setCErr] = useState('');
   const [cSubmitting, setCSubmitting] = useState(false);
@@ -224,7 +222,6 @@ export function CartDrawer() {
   const [completedOrder, setCompletedOrder] = useState<Order | null>(null);
   const [completedFunnel, setCompletedFunnel] = useState<Funnel | null>(null);
 
-  const cartAreas = useMemo(() => getNawrisAreasForCity(cCity), [cCity]);
 
   if (!cartOpen && !completedOrder) return null;
 
@@ -262,15 +259,14 @@ export function CartDrawer() {
       setCErr('رقم الهاتف غير صحيح');
       return;
     }
-    const cityObj = findNawrisCity(cCity);
-    if (!cityObj) {
-      setCErr('يرجى اختيار المدينة من القائمة.');
+    // City is typed freely; a known one also gets its Nawris code
+    const typedCity = cCity.trim();
+    if (typedCity.length < 2) {
+      setCErr('يرجى كتابة اسم المدينة.');
       return;
     }
-    if (cartAreas.length > 0 && (!cCommune || !cartAreas.includes(cCommune))) {
-      setCErr('يرجى اختيار المنطقة التابعة للمدينة.');
-      return;
-    }
+    const cityObj = findNawrisCity(typedCity);
+    const cityName = cityObj?.name || typedCity;
     if (cStreet.trim().length < 3) {
       setCErr('يرجى إدخال العنوان التفصيلي الكامل.');
       return;
@@ -281,7 +277,7 @@ export function CartDrawer() {
     const recentOrders = getOrders();
     const dupItem = items.find((cartItem) =>
       recentOrders.some((prev) => {
-        if (prev.status === 'cancelled') return false;
+        if (prev.status === 'cancelled' || prev.erpSynced === false) return false;
         const t = new Date(prev.createdAt).getTime();
         if (Number.isNaN(t) || t < oneDayAgo) return false;
         const prevPhone = normalizeNawrisPhone(prev.phone).localTenDigits;
@@ -299,9 +295,9 @@ export function CartDrawer() {
     setCSubmitting(true);
     try {
       const wilayaCode = cCommune
-        ? extractAreaCode(cityObj.name, cCommune)
-        : cityObj.wilayaCode;
-      const fullAddress = [cityObj.name, cCommune, cStreet.trim()]
+        ? extractAreaCode(cityName, cCommune)
+        : cityObj?.wilayaCode || '';
+      const fullAddress = [cityName, cCommune, cStreet.trim()]
         .filter(Boolean)
         .join(' - ');
 
@@ -323,10 +319,10 @@ export function CartDrawer() {
           productName: f.productName,
           customerName: cName.trim(),
           phone: ph.normalized,
-          city: cityObj.name,
+          city: cityName,
           address: fullAddress,
           streetAddress: cStreet.trim(),
-          wilaya: cityObj.name,
+          wilaya: cityName,
           wilayaCode,
           commune: cCommune,
           clientCode: resolveNawrisClientCode(f),
@@ -351,6 +347,10 @@ export function CartDrawer() {
           orderMode: 'store',
         };
         lastSaved = await submitOrderTripleSave(f, order, getOrCreateSessionId(f.id));
+        if (!lastSaved.erpSynced) {
+          setCErr('لم يتم إرسال طلبك، تأكد من الاتصال بالإنترنت ثم اضغط مرة أخرى.');
+          return;
+        }
       }
 
       if (lastSaved) {
@@ -509,41 +509,20 @@ export function CartDrawer() {
                   placeholder="رقم الهاتف (09XXXXXXXX أو 05/06/07XXXXXXXX) *"
                   className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-right text-xs font-bold outline-none focus:border-amber-600 focus:bg-white"
                 />
-                <select
+                <input
+                  type="text"
                   value={cCity}
-                  onChange={(e) => {
-                    setCCity(e.target.value);
-                    setCCommune('');
-                  }}
+                  onChange={(e) => setCCity(e.target.value)}
+                  placeholder="اكتب اسم مدينتك *"
+                  autoComplete="address-level2"
                   className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-bold outline-none focus:border-amber-600 focus:bg-white"
-                >
-                  <option value="">اختر المدينة *</option>
-                  {NAWRIS_CITIES.map((c) => (
-                    <option key={c.name} value={c.name}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-                {cartAreas.length > 0 && (
-                  <select
-                    value={cCommune}
-                    onChange={(e) => setCCommune(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-bold outline-none focus:border-amber-600 focus:bg-white"
-                  >
-                    <option value="">اختر المنطقة *</option>
-                    {cartAreas.map((a) => (
-                      <option key={a} value={a}>
-                        {a}
-                      </option>
-                    ))}
-                  </select>
-                )}
+                />
                 <input
                   type="text"
                   required
                   value={cStreet}
                   onChange={(e) => setCStreet(e.target.value)}
-                  placeholder="العنوان التفصيلي الكامل *"
+                  placeholder="المنطقة، الشارع، أقرب نقطة دالة *"
                   className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-bold outline-none focus:border-amber-600 focus:bg-white"
                 />
 

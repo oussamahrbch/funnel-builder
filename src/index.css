@@ -82,3 +82,24 @@
 ::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
 }
+
+/* Arencia page: one olive palette, matching the product tube (accents + dark buttons). */
+.theme-olive {
+  --color-amber-50: #f6f7ec;
+  --color-amber-100: #ecefd8;
+  --color-amber-200: #dbe0b4;
+  --color-amber-300: #c5cd8a;
+  --color-amber-400: #d8b04a;
+  --color-amber-500: #c99a2e;
+  --color-amber-700: #5d6b25;
+  --color-amber-800: #4a5620;
+  --color-amber-900: #38421a;
+  --color-emerald-50: #f1f5e8;
+  --color-emerald-200: #d3dfbd;
+  --color-emerald-500: #6e8b3d;
+  --color-emerald-600: #5c7a32;
+  --color-emerald-700: #4a6328;
+  --color-emerald-800: #3b4f20;
+  --color-slate-900: #232b17;
+  --color-slate-950: #161b0e;
+}

@@ -5,7 +5,6 @@ import {
   Loader2,
   MapPin,
   Minus,
-  Navigation,
   Phone,
   Plus,
   ShieldCheck,
@@ -20,8 +19,6 @@ import { DEFAULT_PRIMARY_COLOR, DEFAULT_SECONDARY_COLOR } from '../../data/demoF
 import {
   extractAreaCode,
   findNawrisCity,
-  getNawrisAreasForCity,
-  NAWRIS_CITIES,
 } from '../../data/nawrisLocations';
 import type { Funnel, Order, PartialOrderDraft } from '../../types/funnel';
 import { formatPrice, generateId, isFacebookInAppBrowser } from '../../utils/format';
@@ -53,7 +50,7 @@ export function OrderForm({
   const [customerName, setCustomerName] = useState('');
   const [phone, setPhone] = useState('');
   const [city, setCity] = useState('');
-  const [commune, setCommune] = useState('');
+  const commune = ''; // المنطقة تُكتب بحرية داخل العنوان
   const [streetAddress, setStreetAddress] = useState('');
   const [quantity, setQuantity] = useState(1);
   const [orderBumpIncluded, setOrderBumpIncluded] = useState(
@@ -68,7 +65,6 @@ export function OrderForm({
     setOrderBumpIncluded(Boolean(funnel.orderBump.enabled && funnel.orderBump.checkedByDefault));
   }, [funnel.id, funnel.orderBump.enabled, funnel.orderBump.checkedByDefault]);
 
-  const availableAreas = useMemo(() => getNawrisAreasForCity(city), [city]);
   const selectedCityObj = useMemo(() => findNawrisCity(city), [city]);
 
   const emitDraft = (next: Partial<PartialOrderDraft>) => {
@@ -125,7 +121,6 @@ export function OrderForm({
 
   const handleCityChange = (nextCity: string) => {
     setCity(nextCity);
-    setCommune('');
     emitDraft({ city: nextCity });
   };
 
@@ -153,18 +148,14 @@ export function OrderForm({
     }
 
     // City must be chosen from Nawris dropdown
-    const cityObj = findNawrisCity(city);
-    if (!cityObj) {
-      setErrorMsg('يرجى اختيار المدينة من القائمة.');
+    // City is typed freely; a known one also gets its Nawris code
+    const typedCity = city.trim();
+    if (typedCity.length < 2) {
+      setErrorMsg('يرجى كتابة اسم المدينة.');
       return;
     }
-
-    // Mandatory area (commune) check when city requires it
-    const areas = getNawrisAreasForCity(cityObj.name);
-    if (areas.length > 0 && (!commune || !areas.includes(commune))) {
-      setErrorMsg('يرجى اختيار المنطقة الإجبارية التابعة للمدينة.');
-      return;
-    }
+    const cityObj = findNawrisCity(typedCity);
+    const cityName = cityObj?.name || typedCity;
 
     // Full address required
     if (streetAddress.trim().length < 3) {
@@ -180,7 +171,7 @@ export function OrderForm({
     // Duplicate order guard (same phone + funnel/product within last 24 hours)
     const oneDayAgo = Date.now() - 24 * 60 * 60 * 1000;
     const isDuplicate = getOrders().some((prev) => {
-      if (prev.status === 'cancelled') return false;
+      if (prev.status === 'cancelled' || prev.erpSynced === false) return false;
       const t = new Date(prev.createdAt).getTime();
       if (Number.isNaN(t) || t < oneDayAgo) return false;
       const prevPhone = normalizeNawrisPhone(prev.phone).localTenDigits;
@@ -198,9 +189,9 @@ export function OrderForm({
     try {
       const orderId = generateId('ORD').toUpperCase();
       const wilayaCode = commune
-        ? extractAreaCode(cityObj.name, commune)
-        : cityObj.wilayaCode;
-      const fullAddress = [cityObj.name, commune, streetAddress.trim()]
+        ? extractAreaCode(cityName, commune)
+        : cityObj?.wilayaCode || '';
+      const fullAddress = [cityName, commune, streetAddress.trim()]
         .filter(Boolean)
         .join(' - ');
 
@@ -218,10 +209,10 @@ export function OrderForm({
         productName: funnel.productName,
         customerName: customerName.trim() || 'عميل',
         phone: phoneCheck.normalized,
-        city: cityObj.name,
+        city: cityName,
         address: fullAddress,
         streetAddress: streetAddress.trim(),
-        wilaya: cityObj.name,
+        wilaya: cityName,
         wilayaCode,
         commune,
         clientCode: resolveNawrisClientCode(funnel),
@@ -250,6 +241,10 @@ export function OrderForm({
       };
 
       const savedOrder = await submitOrderTripleSave(funnel, order, sessionId);
+      if (!savedOrder.erpSynced) {
+        setErrorMsg('لم يتم إرسال طلبك، تأكد من الاتصال بالإنترنت ثم اضغط مرة أخرى.');
+        return;
+      }
       markAbandonedCartConverted(funnel.id, sessionId);
 
       trackPixelEvent(
@@ -368,46 +363,18 @@ export function OrderForm({
           </label>
           <div className="relative">
             <MapPin className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <select
+            <input
+              type="text"
               value={city}
               onFocus={trackCheckoutOnce}
               onChange={(e) => handleCityChange(e.target.value)}
+              placeholder="اكتب اسم مدينتك"
+              autoComplete="address-level2"
               className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-3 pr-10 pl-3 text-sm font-semibold text-slate-900 outline-none transition focus:border-slate-900 focus:bg-white"
-            >
-              <option value="">اختر المدينة…</option>
-              {NAWRIS_CITIES.map((c) => (
-                <option key={c.name} value={c.name}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
+            />
           </div>
         </div>
 
-        {/* Mandatory Area (Commune) Dropdown when city requires it */}
-        {availableAreas.length > 0 && (
-          <div>
-            <label className="mb-1 block text-xs font-bold text-slate-700">
-              المنطقة <span className="text-rose-500">*</span>
-            </label>
-            <div className="relative">
-              <Navigation className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <select
-                value={commune}
-                onFocus={trackCheckoutOnce}
-                onChange={(e) => setCommune(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-3 pr-10 pl-3 text-sm font-semibold text-slate-900 outline-none transition focus:border-slate-900 focus:bg-white"
-              >
-                <option value="">اختر المنطقة…</option>
-                {availableAreas.map((area) => (
-                  <option key={area} value={area}>
-                    {area}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-        )}
 
         {/* Full Street Address Required */}
         <div>
@@ -421,7 +388,7 @@ export function OrderForm({
               value={streetAddress}
               onFocus={trackCheckoutOnce}
               onChange={(e) => setStreetAddress(e.target.value)}
-              placeholder="الشارع، رقم العمارة، أقرب نقطة دالة..."
+              placeholder="المنطقة، الشارع، أقرب نقطة دالة..."
               className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-3 pr-10 pl-3 text-sm font-semibold text-slate-900 outline-none transition focus:border-slate-900 focus:bg-white"
             />
           </div>
@@ -482,7 +449,7 @@ export function OrderForm({
           </div>
         )}
 
-        {quantite.enabled && (
+        {quantite.enabled && !showBundles && (
           <div>
             <label className="mb-1.5 block text-xs font-bold text-slate-700">
               {quantite.label}

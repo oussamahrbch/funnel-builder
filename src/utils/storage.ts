@@ -19,6 +19,7 @@ const KEYS = {
   ARENCIA_REVIEW_IMGS_V1: 'fb_arencia_review_imgs_v1',
   FORM_LABELS_EN_V1: 'fb_form_labels_en_v1',
   QITAA_COPY_V1: 'fb_qitaa_copy_v1',
+  ARENCIA_VIDEO_V1: 'fb_arencia_video_v1',
   ORDERS: 'fb_orders_v1',
   ORDERS_BACKUP: 'fb_orders_backup_v1',
 };
@@ -251,6 +252,32 @@ function ensureSeeded(): void {
     }
 
     safeSetItem(KEYS.ARENCIA_REVIEW_IMGS_V1, '1');
+  }
+
+  // Returning visitors keep a cached catalog: give them the video-first Arencia page too.
+  if (!safeGetItem(KEYS.ARENCIA_VIDEO_V1)) {
+    const seed = SEED_FUNNELS.find((f) => f.slug === 'arencia-vita-c');
+    if (seed) {
+      const media = {
+        videoUrl: seed.videoUrl,
+        mediaMode: seed.mediaMode,
+        primaryColor: seed.primaryColor,
+        secondaryColor: seed.secondaryColor,
+        backgroundColor: seed.backgroundColor,
+      };
+      for (const key of [KEYS.FUNNELS, KEYS.PRODUCTS]) {
+        const items = safeParseJson<Array<Funnel | Product>>(safeGetItem(key), []);
+        if (!Array.isArray(items) || items.length === 0) continue;
+        const next = items.map((item) => {
+          if (item?.slug?.toLowerCase() !== 'arencia-vita-c') return item;
+          return key === KEYS.FUNNELS
+            ? { ...item, ...media, sectionOrder: seed.sectionOrder, hideMediaSection: false }
+            : { ...item, ...media };
+        });
+        safeSetItem(key, JSON.stringify(next));
+      }
+    }
+    safeSetItem(KEYS.ARENCIA_VIDEO_V1, '1');
   }
 
   if (!safeGetItem(KEYS.FORM_LABELS_EN_V1)) {

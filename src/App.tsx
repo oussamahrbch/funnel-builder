@@ -14,7 +14,16 @@ import { retryPendingSheetSyncs } from './utils/orderSync';
 export function App() {
   useEffect(() => {
     captureAttribution();
-    retryPendingSheetSyncs().catch(() => {});
+    const retry = () => {
+      retryPendingSheetSyncs().catch(() => {});
+    };
+    retry();
+    window.addEventListener('online', retry);
+    document.addEventListener('visibilitychange', retry);
+    return () => {
+      window.removeEventListener('online', retry);
+      document.removeEventListener('visibilitychange', retry);
+    };
   }, []);
 
   return (
