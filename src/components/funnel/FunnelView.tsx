@@ -4,7 +4,6 @@ import {
   Award,
   CheckCircle2,
   ChevronDown,
-  MessageCircle,
   ShieldCheck,
   ShoppingCart,
   Sparkles,
@@ -27,7 +26,6 @@ import type {
   PartialOrderDraft,
 } from '../../types/funnel';
 import {
-  buildWhatsAppUrl,
   calcDiscountPercent,
   formatPrice,
   getPublicFunnelPath,
@@ -144,11 +142,6 @@ export function FunnelView({
       />
     );
   }
-
-  const whatsappDirectUrl = buildWhatsAppUrl(
-    funnel.whatsappNumber,
-    `مرحباً، لدي استفسار بخصوص ${funnel.productName}`
-  );
 
   const handleOrder = (order: Order) => {
     setSubmittedOrder(order);
@@ -608,17 +601,6 @@ export function FunnelView({
           <p className="mt-1 text-slate-400">
             الدفع عند الاستلام • توصيل مجاني لجميع المدن
           </p>
-          {whatsappDirectUrl && (
-            <a
-              href={whatsappDirectUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#25D366] px-4 py-1.5 text-xs font-extrabold text-white hover:brightness-95"
-            >
-              <MessageCircle className="h-3.5 w-3.5" />
-              <span>تواصل معنا عبر واتساب</span>
-            </a>
-          )}
         </footer>
       </div>
 
