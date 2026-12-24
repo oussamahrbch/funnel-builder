@@ -11,6 +11,8 @@ interface HeroVideoProps {
   discountPercent: number;
   primaryColor: string;
   mediaMode?: MediaMode;
+  /** Short player without thumbnails, so the order form sits higher on phones. */
+  compact?: boolean;
 }
 
 function getYouTubeEmbedUrl(url: string): string | null {
@@ -55,6 +57,7 @@ export function HeroVideo({
   discountPercent,
   primaryColor,
   mediaMode = DEFAULT_MEDIA_MODE,
+  compact = false,
 }: HeroVideoProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [muted, setMuted] = useState(true);
@@ -113,7 +116,7 @@ export function HeroVideo({
   const hasPlayableVideo = Boolean(resolvedVideo) && !videoFailed && mediaMode !== 'images_only';
   const showVideoFrame = activeTab === 'video' && hasPlayableVideo;
   const showThumbStrip =
-    mediaMode !== 'video_only' && (productPhotos.length > 0 || (mediaMode === 'video_and_images' && hasPlayableVideo));
+    !compact && mediaMode !== 'video_only' && (productPhotos.length > 0 || (mediaMode === 'video_and_images' && hasPlayableVideo));
 
   const toggleMute = () => {
     const el = videoRef.current;
@@ -158,7 +161,7 @@ export function HeroVideo({
             />
           </div>
         ) : (
-          <div className="relative aspect-[4/5] w-full bg-slate-950">
+          <div className={`relative w-full bg-slate-950 ${compact ? 'h-[38vh] min-h-[240px]' : 'aspect-[4/5]'}`}>
             <video
               ref={videoRef}
               src={resolvedVideo}
@@ -170,7 +173,7 @@ export function HeroVideo({
               controls
               preload="metadata"
               onError={() => setVideoFailed(true)}
-              className="h-full w-full object-cover"
+              className={`h-full w-full ${compact ? 'object-contain' : 'object-cover'}`}
             />
             <button
               type="button"

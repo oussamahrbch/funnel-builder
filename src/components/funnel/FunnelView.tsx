@@ -158,7 +158,31 @@ export function FunnelView({
     }
   };
 
-  const renderHeadlineAndPrice = () => (
+  // Arencia is the page the ads point to: keep its form close to the first screen.
+  const compactTop = funnel.slug === 'arencia-vita-c';
+
+  const renderCompactHeadline = () => (
+    <section className="px-4 pt-3 pb-1" key="headline-price">
+      <h1 className="text-lg font-black text-slate-900 leading-tight">
+        {funnel.headline || funnel.productName}
+      </h1>
+      <div className="mt-1 flex flex-wrap items-baseline gap-2">
+        <span className="text-2xl font-black" style={{ color: primaryColor }}>
+          {formatPrice(displayPrice, funnel.currency)}
+        </span>
+        {funnel.oldPrice > displayPrice && (
+          <span className="text-sm font-bold text-slate-400 line-through">
+            {formatPrice(funnel.oldPrice, funnel.currency)}
+          </span>
+        )}
+        <span className="text-xs font-extrabold text-emerald-700">
+          التوصيل مجاني • الدفع عند الاستلام
+        </span>
+      </div>
+    </section>
+  );
+
+  const renderHeadlineAndPrice = () => compactTop ? renderCompactHeadline() : (
     <section className="px-4 pt-5 pb-4" key="headline-price">
       <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 border border-amber-200 px-3 py-1 text-xs font-extrabold text-amber-800 mb-3">
         <Sparkles className="h-3.5 w-3.5" style={{ color: secondaryColor }} />
@@ -238,6 +262,7 @@ export function FunnelView({
               discountPercent={discountPercent}
               primaryColor={primaryColor}
               mediaMode={funnel.mediaMode}
+              compact={compactTop}
             />
             {isMediaFirst && renderHeadlineAndPrice()}
           </div>
