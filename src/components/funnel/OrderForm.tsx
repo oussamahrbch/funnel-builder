@@ -258,7 +258,8 @@ export function OrderForm({
           currency: toIsoCurrency(savedOrder.currency),
           num_items: savedOrder.quantity,
         },
-        savedOrder.id
+        // Same id as the server (Conversions API) event, so Meta counts the order once
+        `purchase-${savedOrder.id}`
       );
 
       onOrderSubmitted(savedOrder);

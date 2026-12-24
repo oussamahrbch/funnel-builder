@@ -23,27 +23,29 @@ function readCookie(name: string): string {
   }
 }
 
-export function captureAttribution(): void {
-  if (typeof window === 'undefined') return;
+// Ad parameters carried by the current page URL, or null for a direct visit.
+function readUrlAttribution() {
+  if (typeof window === 'undefined') return null;
   try {
     const qs = new URLSearchParams(window.location.search);
-    if (qs.get('utm_source') || qs.get('fbclid') || qs.get('ttclid')) {
-      safeSetItem(
-        SRC_KEY,
-        JSON.stringify({
-          source:
-            qs.get('utm_source') ||
-            (qs.get('fbclid') ? 'facebook' : qs.get('ttclid') ? 'tiktok' : 'direct'),
-          campaign: qs.get('utm_campaign') || '',
-          ad: qs.get('utm_content') || '',
-          adset: qs.get('utm_term') || '',
-          placement: qs.get('utm_placement') || qs.get('placement') || '',
-        })
-      );
-    }
+    if (!qs.get('utm_source') && !qs.get('fbclid') && !qs.get('ttclid')) return null;
+    return {
+      source:
+        qs.get('utm_source') ||
+        (qs.get('fbclid') ? 'facebook' : qs.get('ttclid') ? 'tiktok' : 'direct'),
+      campaign: qs.get('utm_campaign') || qs.get('utm_id') || '',
+      ad: qs.get('utm_content') || '',
+      adset: qs.get('utm_term') || '',
+      placement: qs.get('utm_placement') || qs.get('placement') || '',
+    };
   } catch {
-    // Ignore storage/URL parsing failures
+    return null;
   }
+}
+
+export function captureAttribution(): void {
+  const fromUrl = readUrlAttribution();
+  if (fromUrl) safeSetItem(SRC_KEY, JSON.stringify(fromUrl));
 }
 
 export function getAttribution(): AttributionData {
@@ -63,6 +65,7 @@ export function getAttribution(): AttributionData {
   } catch {
     // Use default attribution
   }
+  saved = { ...saved, ...readUrlAttribution() };
 
   let fbclid = '';
   let cleanUrl = '';
