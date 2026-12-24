@@ -11,7 +11,7 @@ interface HeroVideoProps {
   discountPercent: number;
   primaryColor: string;
   mediaMode?: MediaMode;
-  /** Short player without thumbnails, so the order form sits higher on phones. */
+  /** No thumbnail strip, so the order form sits higher on phones. */
   compact?: boolean;
 }
 
@@ -161,7 +161,7 @@ export function HeroVideo({
             />
           </div>
         ) : (
-          <div className={`relative w-full bg-slate-950 ${compact ? 'h-[38vh] min-h-[240px]' : 'aspect-[4/5]'}`}>
+          <div className="relative aspect-[4/5] w-full bg-slate-950">
             <video
               ref={videoRef}
               src={resolvedVideo}
@@ -173,7 +173,7 @@ export function HeroVideo({
               controls
               preload="metadata"
               onError={() => setVideoFailed(true)}
-              className={`h-full w-full ${compact ? 'object-contain' : 'object-cover'}`}
+              className="h-full w-full object-cover"
             />
             <button
               type="button"
