@@ -20,6 +20,7 @@ const KEYS = {
   FORM_LABELS_EN_V1: 'fb_form_labels_en_v1',
   QITAA_COPY_V1: 'fb_qitaa_copy_v1',
   ARENCIA_VIDEO_V1: 'fb_arencia_video_v1',
+  ARENCIA_SEO_CRO_V2: 'fb_arencia_seo_cro_v2',
   ORDERS: 'fb_orders_v1',
   ORDERS_BACKUP: 'fb_orders_backup_v1',
 };
@@ -110,6 +111,7 @@ function ensureSeeded(): void {
     safeSetItem(KEYS.ARENCIA_REVIEW_IMGS_V1, '1');
     safeSetItem(KEYS.FORM_LABELS_EN_V1, '1');
     safeSetItem(KEYS.QITAA_COPY_V1, '1');
+    safeSetItem(KEYS.ARENCIA_SEO_CRO_V2, '1');
     return;
   }
 
@@ -332,6 +334,66 @@ function ensureSeeded(): void {
       safeSetItem(KEYS.FUNNELS, JSON.stringify(nextFunnels));
     }
     safeSetItem(KEYS.QITAA_COPY_V1, '1');
+  }
+
+  if (!safeGetItem(KEYS.ARENCIA_SEO_CRO_V2)) {
+    const seedArenciaFunnel = SEED_FUNNELS.find(
+      (f) => f.id === 'funnel-arencia50' || f.slug.toLowerCase() === 'arencia-vita-c'
+    );
+    const seedArenciaProduct = SEED_PRODUCTS.find(
+      (p) => p.id === 'prod-arencia50' || p.slug.toLowerCase() === 'arencia-vita-c'
+    );
+
+    const existingFunnels = safeParseJson<Funnel[]>(safeGetItem(KEYS.FUNNELS), []);
+    if (Array.isArray(existingFunnels) && existingFunnels.length > 0) {
+      const nextFunnels = existingFunnels.map((f) => {
+        if (!f) return f;
+        if (seedArenciaFunnel && (f.id === 'funnel-arencia50' || f.slug?.toLowerCase() === 'arencia-vita-c')) {
+          return {
+            ...f,
+            name: seedArenciaFunnel.name,
+            productName: seedArenciaFunnel.productName,
+            headline: seedArenciaFunnel.headline,
+            subheadline: seedArenciaFunnel.subheadline,
+            sectionOrder: seedArenciaFunnel.sectionOrder,
+            hideMediaSection: false,
+            formFields: seedArenciaFunnel.formFields,
+          };
+        }
+        if (f.id === 'funnel-cicaplast' || f.slug?.toLowerCase() === 'cicaplast-cream') {
+          return {
+            ...f,
+            name: f.name.replace(/CICAPLACE/gi, 'CICAPLAST'),
+            productName: f.productName.replace(/CICAPLACE/gi, 'CICAPLAST'),
+          };
+        }
+        return f;
+      });
+      safeSetItem(KEYS.FUNNELS, JSON.stringify(nextFunnels));
+    }
+
+    const existingProducts = safeParseJson<Product[]>(safeGetItem(KEYS.PRODUCTS), []);
+    if (Array.isArray(existingProducts) && existingProducts.length > 0) {
+      const nextProducts = existingProducts.map((p) => {
+        if (!p) return p;
+        if (seedArenciaProduct && (p.id === 'prod-arencia50' || p.slug?.toLowerCase() === 'arencia-vita-c')) {
+          return {
+            ...p,
+            name: seedArenciaProduct.name,
+          };
+        }
+        if (p.id === 'prod-cicaplast' || p.slug?.toLowerCase() === 'cicaplast-cream') {
+          return {
+            ...p,
+            name: p.name.replace(/CICAPLACE/gi, 'CICAPLAST'),
+          };
+        }
+        return p;
+      });
+      safeSetItem(KEYS.PRODUCTS, JSON.stringify(nextProducts));
+    }
+
+    safeSetItem(KEYS.ARENCIA_SEO_CRO_V2, '1');
   }
 
   const seeded = safeGetItem(KEYS.SEEDED);

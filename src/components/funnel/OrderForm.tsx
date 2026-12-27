@@ -25,8 +25,28 @@ import { formatPrice, generateId, isFacebookInAppBrowser } from '../../utils/for
 import { normalizeNawrisPhone } from '../../utils/nawrisValidator';
 import { submitOrderTripleSave } from '../../utils/orderSync';
 import { markAbandonedCartConverted } from '../../utils/abandonedCart';
-import { toIsoCurrency, trackPixelEvent } from '../../utils/pixel';
+import { toIsoCurrency, trackGoogleEvent, trackPixelEvent } from '../../utils/pixel';
 import { getOrders } from '../../utils/storage';
+
+const LIBYA_CITIES = [
+  'طرابلس',
+  'بنغازي',
+  'مصراتة',
+  'الزاوية',
+  'زليتن',
+  'الخمس',
+  'البيضاء',
+  'سبها',
+  'طبرق',
+  'درنة',
+  'غريان',
+  'أجدابيا',
+  'سرت',
+  'صبراتة',
+  'صرمان',
+  'تاجوراء',
+  'جنزور',
+];
 
 interface OrderFormProps {
   funnel: Funnel;
@@ -58,6 +78,7 @@ export function OrderForm({
   );
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [phoneError, setPhoneError] = useState('');
   const checkoutTrackedRef = useRef(false);
 
   // Sync default bump state when funnel or default setting changes
@@ -81,13 +102,21 @@ export function OrderForm({
   const trackCheckoutOnce = () => {
     if (previewMode || checkoutTrackedRef.current) return;
     checkoutTrackedRef.current = true;
+    const itemId = funnel.nawrisSku || funnel.slug;
     trackPixelEvent(funnel.metaPixelId, 'InitiateCheckout', {
       content_name: funnel.productName,
-      content_ids: [funnel.nawrisSku || funnel.slug],
+      content_ids: [itemId],
       content_type: 'product',
       value: total,
       currency: toIsoCurrency(funnel.currency),
       num_items: quantity,
+    });
+    trackGoogleEvent('begin_checkout', {
+      value: total,
+      currency: funnel.currency,
+      itemId,
+      itemName: funnel.productName,
+      quantity,
     });
   };
 
@@ -102,7 +131,7 @@ export function OrderForm({
   const bundleOptions = hasPrice2
     ? [
         { qty: 1, label: '1 قطعة', price: price1, tag: '' },
-        { qty: 2, label: '2 قطع', price: price2, tag: 'العرض أكثر إختيارا' },
+        { qty: 2, label: '2 قطع', price: price2, tag: 'الأكثر اختياراً' },
         { qty: 3, label: '3 قطع', price: price3, tag: '' },
         { qty: 4, label: '4 قطع', price: price4, tag: 'أفضل توفير' },
       ]
@@ -261,6 +290,14 @@ export function OrderForm({
         // Same id as the server (Conversions API) event, so Meta counts the order once
         `purchase-${savedOrder.id}`
       );
+      trackGoogleEvent('purchase', {
+        value: savedOrder.total,
+        currency: savedOrder.currency,
+        itemId: savedOrder.nawrisSku || funnel.slug,
+        itemName: funnel.productName,
+        quantity: savedOrder.quantity,
+        transactionId: savedOrder.id,
+      });
 
       onOrderSubmitted(savedOrder);
     } catch {
@@ -341,12 +378,23 @@ export function OrderForm({
                 onChange={(e) => {
                   const val = e.target.value;
                   setPhone(val);
+                  if (phoneError) setPhoneError('');
                   emitDraft({ phone: val });
+                }}
+                onBlur={() => {
+                  if (phone.trim().length > 0 && !normalizeNawrisPhone(phone).valid) {
+                    setPhoneError('يرجى إدخال رقم ليبي صحيح يبدأ بـ 09 (10 أرقام)');
+                  } else {
+                    setPhoneError('');
+                  }
                 }}
                 placeholder="09XXXXXXXX"
                 className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-3 pr-10 pl-3 text-right text-sm font-bold text-slate-900 outline-none transition focus:border-slate-900 focus:bg-white"
               />
             </div>
+            {phoneError && (
+              <p className="mt-1 text-[11px] font-bold text-rose-600">{phoneError}</p>
+            )}
           </div>
         )}
 
@@ -366,13 +414,19 @@ export function OrderForm({
             <MapPin className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
+              list={`libya-cities-${instanceId}`}
               value={city}
               onFocus={trackCheckoutOnce}
               onChange={(e) => handleCityChange(e.target.value)}
-              placeholder="اكتب اسم مدينتك"
+              placeholder="اكتب أو اختر مدينتك (طرابلس، بنغازي...)"
               autoComplete="address-level2"
               className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-3 pr-10 pl-3 text-sm font-semibold text-slate-900 outline-none transition focus:border-slate-900 focus:bg-white"
             />
+            <datalist id={`libya-cities-${instanceId}`}>
+              {LIBYA_CITIES.map((c) => (
+                <option key={c} value={c} />
+              ))}
+            </datalist>
           </div>
         </div>
 
@@ -569,7 +623,7 @@ export function OrderForm({
       <div className="mt-4 rounded-xl bg-slate-50 border border-slate-200/80 p-3.5 space-y-2 text-xs">
         <div className="flex items-center justify-between text-slate-600 font-semibold">
           <span>
-            {funnel.productName} × {quantity}
+            <bdi>{funnel.productName}</bdi> <span dir="ltr">× {quantity}</span>
           </span>
           <span className="font-bold text-slate-900">
             {formatPrice(subtotal, funnel.currency)}

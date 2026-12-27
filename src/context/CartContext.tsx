@@ -21,6 +21,7 @@ import { getOrCreateSessionId } from '../utils/abandonedCart';
 import { formatPrice, generateId, isFacebookInAppBrowser } from '../utils/format';
 import { normalizeNawrisPhone } from '../utils/nawrisValidator';
 import { submitOrderTripleSave } from '../utils/orderSync';
+import { trackGoogleEvent } from '../utils/pixel';
 import { getFunnels, getOrders, safeGetItem, safeSetItem } from '../utils/storage';
 
 const CART_STORAGE_KEY = 'fb_shared_cart_v1';
@@ -354,6 +355,14 @@ export function CartDrawer() {
       }
 
       if (lastSaved) {
+        trackGoogleEvent('purchase', {
+          value: totalAmount,
+          currency: lastSaved.currency,
+          itemId: lastSaved.nawrisSku || firstFunnel.slug,
+          itemName: firstFunnel.productName,
+          quantity: itemsCount,
+          transactionId: lastSaved.id,
+        });
         setCompletedFunnel(firstFunnel);
         setCompletedOrder({
           ...lastSaved,
@@ -506,7 +515,7 @@ export function CartDrawer() {
                   required
                   value={cPhone}
                   onChange={(e) => setCPhone(e.target.value)}
-                  placeholder="رقم الهاتف (09XXXXXXXX أو 05/06/07XXXXXXXX) *"
+                  placeholder="رقم الهاتف الليبي (09XXXXXXXX) *"
                   className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-right text-xs font-bold outline-none focus:border-amber-600 focus:bg-white"
                 />
                 <input

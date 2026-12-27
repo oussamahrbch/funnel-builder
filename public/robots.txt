@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /builder
+Disallow: /orders
+Disallow: /products
+
+Sitemap: https://skiny.online/sitemap.xml

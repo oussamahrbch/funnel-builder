@@ -10,6 +10,7 @@ declare global {
     _fbq?: unknown;
     __fbInitPixels?: Record<string, boolean>;
     __fbHeadPageViewUrl?: string;
+    gtag?: (...args: unknown[]) => void;
   }
 }
 
@@ -106,5 +107,54 @@ export function trackPixelEvent(
     }
   } catch {
     // Ignore pixel runtime errors
+  }
+}
+
+export function trackGoogleEvent(
+  eventName: 'view_item' | 'begin_checkout' | 'purchase',
+  params: {
+    value: number;
+    currency: string;
+    itemId: string;
+    itemName: string;
+    quantity?: number;
+    transactionId?: string;
+  }
+): void {
+  if (typeof window === 'undefined' || typeof window.gtag !== 'function') {
+    return;
+  }
+  try {
+    const isoCurrency = toIsoCurrency(params.currency);
+    const value = Number.isFinite(Number(params.value)) ? Number(params.value) : 0;
+    const quantity = Math.max(1, Number(params.quantity) || 1);
+    const payload: Record<string, unknown> = {
+      currency: isoCurrency,
+      value,
+      items: [
+        {
+          item_id: params.itemId,
+          item_name: params.itemName,
+          price: Math.round((value / quantity) * 100) / 100,
+          quantity,
+        },
+      ],
+    };
+    if (eventName === 'purchase' && params.transactionId) {
+      payload.transaction_id = params.transactionId;
+    }
+    window.gtag('event', eventName, payload);
+
+    const adsSendTo = import.meta.env.VITE_GOOGLE_ADS_PURCHASE_SEND_TO;
+    if (eventName === 'purchase' && adsSendTo) {
+      window.gtag('event', 'conversion', {
+        send_to: adsSendTo,
+        value,
+        currency: isoCurrency,
+        transaction_id: params.transactionId,
+      });
+    }
+  } catch {
+    // Never let analytics errors block checkout
   }
 }

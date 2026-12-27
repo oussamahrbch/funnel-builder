@@ -10,7 +10,7 @@ import {
   saveAbandonedCart,
 } from '../utils/abandonedCart';
 import { getLastOrderForSlug } from '../utils/orderSync';
-import { initMetaPixel, toIsoCurrency, trackPixelEvent } from '../utils/pixel';
+import { initMetaPixel, toIsoCurrency, trackGoogleEvent, trackPixelEvent } from '../utils/pixel';
 import { decodeFunnelFromQuery, getFunnelBySlug } from '../utils/storage';
 
 export function PublicFunnelPage() {
@@ -53,14 +53,25 @@ export function PublicFunnelPage() {
 
   useEffect(() => {
     if (!funnel) return;
-    document.title = `${funnel.productName} — Skin Care`;
+    document.title =
+      funnel.slug === 'arencia-vita-c'
+        ? 'سيروم ارينسيا فيتامين سي بوستر شوت الأصلي في ليبيا | Arencia Vitamin C Booster Shot — 189 د.ل'
+        : `${funnel.productName} — Skin Care`;
     initMetaPixel(funnel.metaPixelId);
+    const priceValue = Number(funnel.bundles?.price1 ?? funnel.price) || 0;
+    const itemId = funnel.nawrisSku || funnel.slug;
     trackPixelEvent(funnel.metaPixelId, 'ViewContent', {
       content_name: funnel.productName,
-      content_ids: [funnel.nawrisSku || funnel.slug],
+      content_ids: [itemId],
       content_type: 'product',
-      value: Number(funnel.bundles?.price1 ?? funnel.price) || 0,
+      value: priceValue,
       currency: toIsoCurrency(funnel.currency),
+    });
+    trackGoogleEvent('view_item', {
+      value: priceValue,
+      currency: funnel.currency,
+      itemId,
+      itemName: funnel.productName,
     });
   }, [funnel]);
 

@@ -4,6 +4,7 @@ import {
   Award,
   CheckCircle2,
   ChevronDown,
+  MessageCircle,
   ShieldCheck,
   ShoppingCart,
   Sparkles,
@@ -123,11 +124,27 @@ export function FunnelView({
     [funnel.sectionOrder]
   );
 
+  const SKINCARE_SLUGS = new Set([
+    'arencia-vita-c',
+    'botox-bee',
+    'cicaplast-cream',
+    'retinal-celimax',
+  ]);
+
   const relatedFunnels = useMemo(() => {
+    const isSkincare = SKINCARE_SLUGS.has(funnel.slug);
     return getFunnels()
-      .filter((f) => f.status === 'active' && f.id !== funnel.id)
+      .filter((f) => {
+        if (f.status !== 'active' || f.id === funnel.id) return false;
+        if (isSkincare) return SKINCARE_SLUGS.has(f.slug);
+        return true;
+      })
       .slice(0, 6);
-  }, [funnel.id]);
+  }, [funnel.id, funnel.slug]);
+
+  const whatsappDigits = (funnel.whatsappNumber || '218935824129').replace(/\D/g, '') || '218935824129';
+  const whatsappDisplay =
+    whatsappDigits === '218935824129' ? '093-5824129' : `+${whatsappDigits}`;
 
   if (submittedOrder) {
     return (
@@ -443,11 +460,72 @@ export function FunnelView({
 
       case 'faq':
         return (
-          <section
-            key="faq"
-            data-section="faq"
-            className="border-t border-slate-100 px-4 py-7"
-          >
+          <React.Fragment key="faq">
+            {funnel.slug === 'arencia-vita-c' && (
+              <section
+                data-section="seo-guide"
+                className="border-t border-slate-100 bg-white px-4 py-7"
+              >
+                <div className="mb-5 text-center">
+                  <span
+                    className="inline-block rounded-full px-3 py-1 text-[11px] font-extrabold"
+                    style={{
+                      backgroundColor: `${primaryColor}15`,
+                      color: primaryColor,
+                    }}
+                  >
+                    دليل الشراء في ليبيا
+                  </span>
+                  <h2 className="mt-2 text-lg sm:text-xl font-black text-slate-900 leading-snug">
+                    دليل سيروم أرينسيا فيتامين سي بوستر شوت الأصلي في ليبيا
+                    <span className="block text-xs font-bold text-slate-500 mt-1" dir="ltr">
+                      Arencia Vitamin C Booster Shot (30ml)
+                    </span>
+                  </h2>
+                </div>
+
+                <div className="space-y-3 text-xs leading-relaxed text-slate-700">
+                  <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4">
+                    <h3 className="text-sm font-black text-slate-900 mb-1.5">
+                      1. كيف تفرقين بين الأصلي والمقلد في ليبيا؟
+                    </h3>
+                    <ul className="space-y-1 list-disc pr-4 font-medium">
+                      <li>قوام جل ذهبي مرن وخفيف يمتصه الجلد بسرعة دون لزوجة مزعجة.</li>
+                      <li>ختم كوري أصلي وكود تشغيل (Batch Code) مطبوع بوضوح على العبوة.</li>
+                      <li>نوفر لكِ حق المعاينة عند الاستلام قبل دفع المبلغ لمندوب التوصيل.</li>
+                    </ul>
+                  </div>
+
+                  <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4">
+                    <h3 className="text-sm font-black text-slate-900 mb-1.5">
+                      2. المكونات وطريقة الاستعمال (صباحاً ومساءً)
+                    </h3>
+                    <p className="font-medium">
+                      تركيبة تجميلية لطيفة تجمع بين فيتامين C المستقر (5%) والجلوتاثيون
+                      والنياسيناميد، تساعد على منح إشراقة وترطيب عميق وتوحيد مظهر لون البشرة
+                      وتقليل مظهر البقع الداكنة وآثار الإجهاد. تُوضع 2 إلى 3 قطرات على بشرة
+                      نظيفة صباحاً أو مساءً قبل المرطب، مع واقي شمس نهاراً.
+                    </p>
+                  </div>
+
+                  <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4">
+                    <h3 className="text-sm font-black text-slate-900 mb-1.5">
+                      3. التوصيل المجاني لجميع مدن ليبيا
+                    </h3>
+                    <p className="font-medium">
+                      شحن مجاني بالكامل (0 د.ل) إلى طرابلس، بنغازي، مصراتة، الزاوية، زليتن،
+                      الخمس، البيضاء، سبها، طبرق، غريان، أجدابيا وجميع المدن الليبية خلال
+                      24–48 ساعة، مع الدفع نقداً عند الاستلام.
+                    </p>
+                  </div>
+                </div>
+              </section>
+            )}
+
+            <section
+              data-section="faq"
+              className="border-t border-slate-100 px-4 py-7"
+            >
             {idx === 0 && !isFormFirst && !isMediaFirst && renderHeadlineAndPrice()}
             <div className="text-center mb-5">
               <h2 className="text-xl font-black text-slate-900">الأسئلة الشائعة</h2>
@@ -486,6 +564,7 @@ export function FunnelView({
               })}
             </div>
           </section>
+          </React.Fragment>
         );
 
       case 'related':
@@ -620,11 +699,51 @@ export function FunnelView({
         {/* Dynamic Sections Based on Builder Section Order (Single Order Form) */}
         {sectionOrder.map((secId, idx) => renderSection(secId, idx))}
 
-        {/* Minimal Footer */}
-        <footer className="border-t border-slate-200 bg-slate-900 px-4 py-5 text-center text-xs text-slate-300">
-          <p className="font-bold text-white">{funnel.productName}</p>
-          <p className="mt-1 text-slate-400">
-            الدفع عند الاستلام • توصيل مجاني لجميع المدن
+        {/* Compliant Store Footer */}
+        <footer className="border-t border-slate-200 bg-slate-900 px-5 py-7 text-center text-xs text-slate-300 space-y-4">
+          <div>
+            <p className="text-sm font-black text-white">Skin Care Libya</p>
+            <p className="mt-1 font-semibold text-slate-300">
+              <bdi>{funnel.productName}</bdi>
+            </p>
+            <p className="mt-1 text-slate-400">
+              الدفع عند الاستلام • توصيل مجاني لجميع مدن ليبيا (24–48 ساعة)
+            </p>
+          </div>
+
+          <div className="flex justify-center">
+            <a
+              href={`https://wa.me/${whatsappDigits}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 rounded-full bg-emerald-600 px-4 py-2 text-xs font-extrabold text-white transition hover:bg-emerald-500"
+            >
+              <MessageCircle className="h-4 w-4" />
+              <span>دعم واتساب:</span>
+              <span dir="ltr">{whatsappDisplay}</span>
+            </a>
+          </div>
+
+          <nav
+            aria-label="روابط السياسات"
+            className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 border-t border-white/10 pt-4 text-[11px] font-bold text-slate-300"
+          >
+            <Link to="/privacy" className="hover:text-white underline-offset-4 hover:underline">
+              سياسة الخصوصية
+            </Link>
+            <Link to="/shipping" className="hover:text-white underline-offset-4 hover:underline">
+              الشحن والتوصيل
+            </Link>
+            <Link to="/returns" className="hover:text-white underline-offset-4 hover:underline">
+              الاستبدال والاسترجاع
+            </Link>
+            <Link to="/contact" className="hover:text-white underline-offset-4 hover:underline">
+              اتصل بنا
+            </Link>
+          </nav>
+
+          <p className="text-[10px] text-slate-500">
+            © {new Date().getFullYear()} Skin Care Libya — جميع الحقوق محفوظة
           </p>
         </footer>
       </div>

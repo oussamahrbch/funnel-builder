@@ -118,6 +118,13 @@ export function HeroVideo({
   const showThumbStrip =
     !compact && mediaMode !== 'video_only' && (productPhotos.length > 0 || (mediaMode === 'video_and_images' && hasPlayableVideo));
 
+  useEffect(() => {
+    const el = videoRef.current;
+    if (!el || !resolvedVideo) return;
+    el.muted = true;
+    el.play().catch(() => {});
+  }, [resolvedVideo]);
+
   const toggleMute = () => {
     const el = videoRef.current;
     if (!el) return;
@@ -167,13 +174,13 @@ export function HeroVideo({
               src={resolvedVideo}
               poster={currentPhoto}
               autoPlay
-              muted={muted}
+              muted
               loop
               playsInline
-              controls
               preload="metadata"
+              onClick={toggleMute}
               onError={() => setVideoFailed(true)}
-              className="h-full w-full object-cover"
+              className="h-full w-full object-cover cursor-pointer"
             />
             <button
               type="button"
