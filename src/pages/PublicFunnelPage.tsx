@@ -55,7 +55,7 @@ export function PublicFunnelPage() {
     if (!funnel) return;
     document.title =
       funnel.slug === 'arencia-vita-c'
-        ? 'سيروم ارينسيا فيتامين سي بوستر شوت الأصلي في ليبيا | Arencia Vitamin C Booster Shot — 189 د.ل'
+        ? 'سيروم ارينسيا فيتامين سي بوستر شوت في ليبيا | Arencia Vitamin C Booster Shot — 189 د.ل'
         : `${funnel.productName} — Skin Care`;
     initMetaPixel(funnel.metaPixelId);
     const priceValue = Number(funnel.bundles?.price1 ?? funnel.price) || 0;

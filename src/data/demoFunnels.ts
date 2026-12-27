@@ -227,7 +227,7 @@ const REAL_PRODUCT_SPECS: SeedSpec[] = [
       pAsset('arencia-vita-c/review-3.webp'),
       pAsset('arencia-vita-c/review-4.webp'),
     ],
-    headline: 'سيروم أرينسيا فيتامين سي بوستر شوت الأصلي (30 مل)',
+    headline: 'سيروم أرينسيا فيتامين سي بوستر شوت (30 مل)',
     subheadline: 'توصيل مجاني لجميع مدن ليبيا (طرابلس، بنغازي، مصراتة...) والدفع عند الاستلام',
     primaryColor: '#55702C',
     secondaryColor: '#B8862B',

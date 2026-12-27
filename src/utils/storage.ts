@@ -21,6 +21,7 @@ const KEYS = {
   QITAA_COPY_V1: 'fb_qitaa_copy_v1',
   ARENCIA_VIDEO_V1: 'fb_arencia_video_v1',
   ARENCIA_SEO_CRO_V2: 'fb_arencia_seo_cro_v2',
+  ARENCIA_REMOVE_ASLI_V3: 'fb_arencia_remove_asli_v3',
   ORDERS: 'fb_orders_v1',
   ORDERS_BACKUP: 'fb_orders_backup_v1',
 };
@@ -112,6 +113,7 @@ function ensureSeeded(): void {
     safeSetItem(KEYS.FORM_LABELS_EN_V1, '1');
     safeSetItem(KEYS.QITAA_COPY_V1, '1');
     safeSetItem(KEYS.ARENCIA_SEO_CRO_V2, '1');
+    safeSetItem(KEYS.ARENCIA_REMOVE_ASLI_V3, '1');
     return;
   }
 
@@ -394,6 +396,26 @@ function ensureSeeded(): void {
     }
 
     safeSetItem(KEYS.ARENCIA_SEO_CRO_V2, '1');
+  }
+
+  if (!safeGetItem(KEYS.ARENCIA_REMOVE_ASLI_V3)) {
+    const existingFunnels = safeParseJson<Funnel[]>(safeGetItem(KEYS.FUNNELS), []);
+    if (Array.isArray(existingFunnels) && existingFunnels.length > 0) {
+      const nextFunnels = existingFunnels.map((f) => {
+        if (!f || (f.id !== 'funnel-arencia50' && f.slug?.toLowerCase() !== 'arencia-vita-c')) {
+          return f;
+        }
+        return {
+          ...f,
+          headline:
+            typeof f.headline === 'string'
+              ? f.headline.replace(/\s+الأصلي/g, '').trim()
+              : f.headline,
+        };
+      });
+      safeSetItem(KEYS.FUNNELS, JSON.stringify(nextFunnels));
+    }
+    safeSetItem(KEYS.ARENCIA_REMOVE_ASLI_V3, '1');
   }
 
   const seeded = safeGetItem(KEYS.SEEDED);

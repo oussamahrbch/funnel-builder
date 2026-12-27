@@ -477,7 +477,7 @@ export function FunnelView({
                     دليل الشراء في ليبيا
                   </span>
                   <h2 className="mt-2 text-lg sm:text-xl font-black text-slate-900 leading-snug">
-                    دليل سيروم أرينسيا فيتامين سي بوستر شوت الأصلي في ليبيا
+                    دليل سيروم أرينسيا فيتامين سي بوستر شوت في ليبيا
                     <span className="block text-xs font-bold text-slate-500 mt-1" dir="ltr">
                       Arencia Vitamin C Booster Shot (30ml)
                     </span>
@@ -487,12 +487,12 @@ export function FunnelView({
                 <div className="space-y-3 text-xs leading-relaxed text-slate-700">
                   <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4">
                     <h3 className="text-sm font-black text-slate-900 mb-1.5">
-                      1. كيف تفرقين بين الأصلي والمقلد في ليبيا؟
+                      1. القوام وتجربة الاستخدام اليومي
                     </h3>
                     <ul className="space-y-1 list-disc pr-4 font-medium">
-                      <li>قوام جل ذهبي مرن وخفيف يمتصه الجلد بسرعة دون لزوجة مزعجة.</li>
-                      <li>ختم كوري أصلي وكود تشغيل (Batch Code) مطبوع بوضوح على العبوة.</li>
-                      <li>نوفر لكِ حق المعاينة عند الاستلام قبل دفع المبلغ لمندوب التوصيل.</li>
+                      <li>قوام جل خفيف وسريع الامتصاص دون لزوجة مزعجة.</li>
+                      <li>مناسب للبشرة الجافة والمختلطة والحساسة للاستخدام اليومي.</li>
+                      <li>إمكانية المعاينة الخارجية عند الاستلام قبل دفع المبلغ للمندوب.</li>
                     </ul>
                   </div>
 
