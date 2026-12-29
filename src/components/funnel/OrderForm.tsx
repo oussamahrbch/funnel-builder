@@ -18,6 +18,7 @@ import { getBundleBaseTotal } from '../../context/CartContext';
 import { DEFAULT_PRIMARY_COLOR, DEFAULT_SECONDARY_COLOR } from '../../data/demoFunnels';
 import {
   extractAreaCode,
+  findCityInText,
   findNawrisCity,
 } from '../../data/nawrisLocations';
 import type { Funnel, Order, PartialOrderDraft } from '../../types/funnel';
@@ -85,6 +86,9 @@ export function OrderForm({
   useEffect(() => {
     setOrderBumpIncluded(Boolean(funnel.orderBump.enabled && funnel.orderBump.checkedByDefault));
   }, [funnel.id, funnel.orderBump.enabled, funnel.orderBump.checkedByDefault]);
+
+  // Same three fields as the Light Funnels page: the city is read from the address.
+  const simple = funnel.slug === 'arencia-vita-c';
 
   const selectedCityObj = useMemo(() => findNawrisCity(city), [city]);
 
@@ -179,12 +183,13 @@ export function OrderForm({
     // City must be chosen from Nawris dropdown
     // City is typed freely; a known one also gets its Nawris code
     const typedCity = city.trim();
-    if (typedCity.length < 2) {
+    if (!simple && typedCity.length < 2) {
       setErrorMsg('يرجى كتابة اسم المدينة.');
       return;
     }
-    const cityObj = findNawrisCity(typedCity);
-    const cityName = cityObj?.name || typedCity;
+    const cityObj = simple ? findCityInText(streetAddress) : findNawrisCity(typedCity);
+    // An unrecognised city is flagged for the confirmation call to fill in.
+    const cityName = cityObj?.name || typedCity || 'غير محدد';
 
     // Full address required
     if (streetAddress.trim().length < 3) {
@@ -308,6 +313,172 @@ export function OrderForm({
   };
 
   const { nom, telephone, ville, quantite } = funnel.formFields;
+
+  if (simple) {
+    const bundleLabels: Record<number, string> = {
+      1: 'شراء واحدة',
+      2: 'شراء إثنين',
+      3: 'شراء ثلاث قطع',
+      4: 'اشتري اربع قطع',
+    };
+    const fields = [
+      {
+        Icon: User,
+        label: 'الاسم الكامل',
+        value: customerName,
+        type: 'text',
+        autoComplete: 'name',
+        onChange: (val: string) => {
+          setCustomerName(val);
+          emitDraft({ customerName: val });
+        },
+      },
+      {
+        Icon: Phone,
+        label: 'رقم الهاتف',
+        value: phone,
+        type: 'tel',
+        autoComplete: 'tel',
+        onChange: (val: string) => {
+          setPhone(val);
+          emitDraft({ phone: val });
+        },
+      },
+      {
+        Icon: MapPin,
+        label: 'العنوان كامل رجاءا (المدينة والمنطقة)',
+        value: streetAddress,
+        type: 'text',
+        autoComplete: 'street-address',
+        onChange: (val: string) => setStreetAddress(val),
+      },
+    ];
+    const perks = [
+      { Icon: Truck, label: 'التوصيل مجاني' },
+      { Icon: Phone, label: 'خدمة العملاء' },
+      { Icon: MapPin, label: 'LIBYA' },
+      { Icon: ShieldCheck, label: 'الدفع عند الاستلام' },
+    ];
+
+    return (
+      <form id={`order-form-${instanceId}`} onSubmit={handleSubmit} noValidate>
+        <div className="rounded-2xl bg-[#FBF1DF] p-2.5">
+          <div className="px-1 pt-1 pb-2.5">
+            <span className="block text-lg font-black text-[#FD8D23]">01</span>
+            <h2 className="text-base font-bold text-[#483B36]">
+              لطلب المنتج، يرجى إدخال معلوماتك هنا:
+            </h2>
+          </div>
+          <div className="space-y-2.5">
+            {fields.map(({ Icon, label, value, type, autoComplete, onChange }) => (
+              <div key={label} className="flex items-center gap-2 rounded-lg bg-white p-2 shadow-sm">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-[#FFF6E5]">
+                  <Icon className="h-5 w-5 text-[#483B36]" />
+                </span>
+                <input
+                  type={type}
+                  value={value}
+                  dir="rtl"
+                  autoComplete={autoComplete}
+                  aria-label={label}
+                  placeholder={label}
+                  onFocus={trackCheckoutOnce}
+                  onChange={(e) => onChange(e.target.value)}
+                  className="h-9 w-full min-w-0 bg-transparent text-right text-base text-[#483B36] outline-none"
+                />
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {showBundles && (
+          <div className="mt-5 space-y-4" role="radiogroup" aria-label="اختر الباقة">
+            {bundleOptions.map((b) => {
+              const selected = quantity === b.qty;
+              const regular = b.qty === 1 ? funnel.oldPrice : price1 * b.qty;
+              return (
+                <button
+                  key={b.qty}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  onClick={() => {
+                    setQuantity(b.qty);
+                    emitDraft({ quantity: b.qty });
+                  }}
+                  className={`relative flex w-full items-center justify-between gap-2 rounded-xl border-2 p-3.5 ${
+                    selected ? 'border-[#FDAF28] bg-[#FFF9EE]' : 'border-[#F1E6D4] bg-white'
+                  }`}
+                >
+                  {b.tag && (
+                    <span className="absolute -top-3 right-6 rounded-md bg-[#FDAF28] px-3 py-0.5 text-[11px] font-bold text-white">
+                      {b.tag}
+                    </span>
+                  )}
+                  <span className="flex flex-wrap items-center gap-2">
+                    <span
+                      className={`h-4 w-4 rounded-full border-2 ${
+                        selected ? 'border-[#FDAF28] bg-[#FDAF28] ring-2 ring-inset ring-white' : 'border-[#E5D9C5]'
+                      }`}
+                    />
+                    <span className="text-sm font-semibold text-[#483B36]">{bundleLabels[b.qty]}</span>
+                    <span className="rounded bg-slate-100 px-2 py-0.5 text-[11px] text-slate-600">
+                      توصيل مجاني
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-left">
+                    <span className="block text-sm font-bold text-[#483B36]">
+                      {formatPrice(b.price, funnel.currency)}
+                    </span>
+                    {regular > b.price && (
+                      <span className="block text-xs text-slate-400 line-through">
+                        {formatPrice(regular, funnel.currency)}
+                      </span>
+                    )}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {errorMsg && (
+          <div
+            role="alert"
+            className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-bold text-rose-700"
+          >
+            {errorMsg}
+          </div>
+        )}
+
+        <button
+          type="submit"
+          disabled={submitting}
+          className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[linear-gradient(128deg,#FDAF28,#FD8723)] px-5 py-5 text-[17px] font-bold text-white shadow-lg active:scale-[0.99] disabled:opacity-60"
+        >
+          {submitting ? (
+            <>
+              <Loader2 className="h-5 w-5 animate-spin" />
+              <span>جاري التحقق وتأكيد الطلب...</span>
+            </>
+          ) : (
+            <span>اشترِ الآن - الدفع عند التسليم</span>
+          )}
+        </button>
+
+        <div className="mt-4 grid grid-cols-4 gap-2 text-center">
+          {perks.map(({ Icon, label }) => (
+            <div key={label} className="flex flex-col items-center gap-1.5">
+              <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-[#FBF1DF]">
+                <Icon className="h-5 w-5 text-[#483B36]" />
+              </span>
+              <span className="text-[11px] font-semibold text-[#483B36]">{label}</span>
+            </div>
+          ))}
+        </div>
+      </form>
+    );
+  }
 
   return (
     <form

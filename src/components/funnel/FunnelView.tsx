@@ -110,9 +110,11 @@ export function FunnelView({
     return () => observer.disconnect();
   }, [funnel.id, previewMode, submittedOrder]);
 
-  const primaryColor = funnel.primaryColor || DEFAULT_PRIMARY_COLOR;
-  const secondaryColor = funnel.secondaryColor || DEFAULT_SECONDARY_COLOR;
-  const backgroundColor = funnel.backgroundColor || DEFAULT_BACKGROUND_COLOR;
+  // Arencia is the page the ads point to: it follows the Light Funnels look, without a video.
+  const lfTheme = funnel.slug === 'arencia-vita-c';
+  const primaryColor = lfTheme ? '#FD8D23' : funnel.primaryColor || DEFAULT_PRIMARY_COLOR;
+  const secondaryColor = lfTheme ? '#FDAF28' : funnel.secondaryColor || DEFAULT_SECONDARY_COLOR;
+  const backgroundColor = lfTheme ? '#FAF6EF' : funnel.backgroundColor || DEFAULT_BACKGROUND_COLOR;
 
   const displayPrice = Number(funnel.bundles?.price1 ?? funnel.price) || 0;
   const discountPercent = calcDiscountPercent(displayPrice, funnel.oldPrice);
@@ -175,31 +177,28 @@ export function FunnelView({
     }
   };
 
-  // Arencia is the page the ads point to: keep its form close to the first screen.
-  const compactTop = funnel.slug === 'arencia-vita-c';
-
   const renderCompactHeadline = () => (
-    <section className="px-4 pt-3 pb-1" key="headline-price">
-      <h1 className="text-lg font-black text-slate-900 leading-tight">
-        {funnel.headline || funnel.productName}
-      </h1>
-      <div className="mt-1 flex flex-wrap items-baseline gap-2">
-        <span className="text-2xl font-black" style={{ color: primaryColor }}>
+    <section className="px-4 pt-4 pb-1 text-[#483B36]" key="headline-price">
+      <h1 className="text-xl font-bold leading-snug">{funnel.headline || funnel.productName}</h1>
+      <div className="mt-2 flex flex-wrap items-center gap-3">
+        <span className="text-2xl font-black italic">
           {formatPrice(displayPrice, funnel.currency)}
         </span>
         {funnel.oldPrice > displayPrice && (
-          <span className="text-sm font-bold text-slate-400 line-through">
+          <span className="text-lg text-slate-400 line-through">
             {formatPrice(funnel.oldPrice, funnel.currency)}
           </span>
         )}
-        <span className="text-xs font-extrabold text-emerald-700">
-          التوصيل مجاني • الدفع عند الاستلام
-        </span>
+        {discountPercent > 0 && (
+          <span className="rounded bg-[#FBF1DF] px-2 py-0.5 text-sm font-bold text-[#C77F0A]" dir="ltr">
+            -{discountPercent}%
+          </span>
+        )}
       </div>
     </section>
   );
 
-  const renderHeadlineAndPrice = () => compactTop ? renderCompactHeadline() : (
+  const renderHeadlineAndPrice = () => lfTheme ? renderCompactHeadline() : (
     <section className="px-4 pt-5 pb-4" key="headline-price">
       <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 border border-amber-200 px-3 py-1 text-xs font-extrabold text-amber-800 mb-3">
         <Sparkles className="h-3.5 w-3.5" style={{ color: secondaryColor }} />
@@ -269,7 +268,7 @@ export function FunnelView({
   const renderSection = (sectionId: FunnelSectionId, idx: number) => {
     switch (sectionId) {
       case 'media':
-        if (funnel.hideMediaSection && !isMediaFirst) return null;
+        if (lfTheme || (funnel.hideMediaSection && !isMediaFirst)) return null;
         return (
           <div key="media" data-section="media">
             <HeroVideo
@@ -279,7 +278,6 @@ export function FunnelView({
               discountPercent={discountPercent}
               primaryColor={primaryColor}
               mediaMode={funnel.mediaMode}
-              compact={compactTop}
             />
             {isMediaFirst && renderHeadlineAndPrice()}
           </div>
@@ -663,7 +661,7 @@ export function FunnelView({
   return (
     <div
       dir="rtl"
-      className={`min-h-screen pb-24 ${funnel.slug === 'arencia-vita-c' ? 'theme-olive' : ''}`}
+      className="min-h-screen pb-24"
       style={
         {
           backgroundColor,
@@ -674,7 +672,7 @@ export function FunnelView({
     >
       <div className="mx-auto max-w-lg bg-white shadow-sm sm:my-4 sm:rounded-3xl sm:overflow-hidden sm:border sm:border-amber-900/10">
         {/* Compact Top Bar */}
-        <div
+        {(!lfTheme || itemsCount > 0) && <div
           className="flex items-center justify-between gap-2 px-4 py-2.5 text-white text-xs font-extrabold"
           style={{ backgroundColor: primaryColor }}
         >
@@ -694,7 +692,7 @@ export function FunnelView({
               </button>
             )}
           </div>
-        </div>
+        </div>}
 
         {/* Dynamic Sections Based on Builder Section Order (Single Order Form) */}
         {sectionOrder.map((secId, idx) => renderSection(secId, idx))}

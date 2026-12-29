@@ -553,6 +553,16 @@ export function findNawrisCity(cityName: string): NawrisCityOption | undefined {
   return NAWRIS_CITIES.find((c) => foldCity(c.name) === folded);
 }
 
+/** The one Nawris city named inside a free-text address; undefined when none or several. */
+export function findCityInText(text: string): NawrisCityOption | undefined {
+  const haystack = ` ${foldCity((text || '').replace(/[^\p{L}\p{N}]+/gu, ' '))} `;
+  const hits = NAWRIS_CITIES.map((c) => ({ city: c, key: foldCity(c.name) })).filter(
+    ({ key }) => haystack.includes(` ${key} `) || haystack.includes(` ب${key} `)
+  );
+  const longest = hits.filter((h) => !hits.some((o) => o !== h && o.key.includes(h.key)));
+  return longest.length === 1 ? longest[0].city : undefined;
+}
+
 export function getNawrisAreasForCity(cityName: string): string[] {
   const clean = (cityName || '').trim();
   return NAWRIS_MANDATORY_AREAS[clean] || [];
